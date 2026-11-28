@@ -37,7 +37,7 @@ export async function build(D) {
   water(D, 0, -50, 260, 100, 0x120a24, { y: -.8, sky: ['#8a3a5a', '#2a1440'], flow: [.02, .014], scale: 8 });
 
   // ── the wharf: wet planks on piles, rope-slung bollards along the water edge ──
-  box(34, .4, 10, M.deck, 0, -.4, 1.2);
+  box(34, .4, 10, M.deck, 0, -.4, 1.2).name = 'route-surface';
   for (let x = -16; x <= 16; x += 2.4) for (const z of [-3.6, 5.8]) box(.5, 1.4, .5, M.old, x, -1.8, z);
   const bol = []; for (let x = -9.6; x <= 9.6; x += 3.2) { box(.55, 1.15, .55, M.old, x, 0, -3.4); add(new T.TorusGeometry(.3, .07, 6, 14), M.rope, x, .95, -3.4, { rx: Math.PI / 2 }); bol.push(x); }
   for (let i = 0; i < bol.length - 1; i++) { const a = new T.Vector3(bol[i], .95, -3.4), b = new T.Vector3(bol[i + 1], .95, -3.4), m = a.clone().lerp(b, .5); m.y -= .4;

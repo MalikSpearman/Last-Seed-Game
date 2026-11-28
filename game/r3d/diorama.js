@@ -83,8 +83,12 @@ export class Diorama {
   }
   // ── billboards: painted cut-outs standing upright, feet at (x,y,z) ──
   async prop(url, x, z, h, o = {}) {
-    const [W, H] = await imgSize(url); const w = h * W / H;
-    const g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2 - (o.sink || 0) * h, 0);
+    const [W, H] = await imgSize(url);
+    // The paper rim adds transparent space equally above and below the art.
+    // Measure in original pixels so the illustrated feet remain on the mark.
+    const bodyPixels = o.paperSource && o.paperSource !== url ? (await imgSize(o.paperSource))[1] : H;
+    const w = h * W / bodyPixels;
+    const g = new THREE.PlaneGeometry(w, h * H / bodyPixels); g.translate(0, h / 2 - (o.sink || 0) * h, 0);
     const map = tex(url);
     const mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, emissive: o.emissive || 0x000000, emissiveIntensity: o.emissiveI || 0 });
     if (o.tint) mat.color = new THREE.Color(o.tint);
@@ -92,7 +96,7 @@ export class Diorama {
     m.position.set(x, o.y || 0, z); if (o.flip) m.scale.x = -1;
     m.castShadow = o.shadow !== false && this.renderer.shadowMap.enabled; m.receiveShadow = false;
     m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.45 });
-    m.userData = { h, w, fadeNear: !!o.fadeNear };
+    m.userData = { h, w, imageHeight: H, fadeNear: !!o.fadeNear };
     if (o.fadeNear) { mat.transparent = true; mat.alphaTest = 0.05; mat.depthWrite = false; }
     this.scene.add(m); this.billboards.push(m);
     if (o.sway) { const ph = x * .7 + z; this.updaters.push(t => { const w = this.wind || 1; m.rotation.z = Math.sin(t * (0.9 + (w - 1) * .5) + ph) * o.sway * w; }); }
@@ -112,7 +116,8 @@ export class Diorama {
     m.castShadow = this.renderer.shadowMap.enabled;
     m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4 });
     const root = new THREE.Group(); root.add(m); this.scene.add(root);
-    const shadow = this.blob(0, 0, 0.55); root.add(shadow); shadow.position.set(0, 0.03, 0);
+    const shadow = o.blob === false ? null : this.blob(0, 0, 0.55);
+    if (shadow) { root.add(shadow); shadow.position.set(0, 0.03, 0); }
     const A = { root, mesh: m, map, frames, k: 1 / pxPerUnit, face: 1, anim: 'idle', t: 0, fps: o.fps || 10, glide: o.glide || null, gb: 0, gt: 0,
       set(anim) { if (this.anim !== anim) { this.anim = anim; this.t = 0; } },
       draw() {
@@ -123,8 +128,8 @@ export class Diorama {
         m.position.set((w / 2 - ax) * k * this.face, h * k / 2 - (h - ay) * k, 0); // feet (frame row ay) at y=0
         // hovering glide (e.g. Ito drifting on her strings): lift off the ground, bob, lean into the move, dress sway; the shadow stays down
         if (this.glide) { const G = this.glide[this.anim], dt = 1 / 60; this.gt += dt; if (G) this.cur = G; this.gb += ((G ? 1 : 0) - this.gb) * .1; const g = this.gb, C = this.cur;
-          if (C && g > .002) { const s = Math.sin(this.gt * 4.2); m.position.y += g * (C.lift + C.bob * s); m.rotation.z = -this.face * g * (C.lean + C.sway * Math.sin(this.gt * 2.1)); m.scale.x *= 1 + .03 * g * Math.sin(this.gt * 5.3); shadow.scale.setScalar(1 - .25 * g); shadow.material.opacity = 1 - .35 * g; }
-          else { m.rotation.z = 0; shadow.scale.setScalar(1); shadow.material.opacity = 1; } }
+          if (C && g > .002) { const s = Math.sin(this.gt * 4.2); m.position.y += g * (C.lift + C.bob * s); m.rotation.z = -this.face * g * (C.lean + C.sway * Math.sin(this.gt * 2.1)); m.scale.x *= 1 + .03 * g * Math.sin(this.gt * 5.3); if (shadow) { shadow.scale.setScalar(1 - .25 * g); shadow.material.opacity = 1 - .35 * g; } }
+          else { m.rotation.z = 0; if (shadow) { shadow.scale.setScalar(1); shadow.material.opacity = 1; } } }
         if (this.face < 0) { map.offset.set((x + w) / W, 1 - (y + h) / H); map.repeat.set(-w / W, h / H); }
         else { map.offset.set(x / W, 1 - (y + h) / H); map.repeat.set(w / W, h / H); }
       } };

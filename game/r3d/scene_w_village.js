@@ -19,7 +19,7 @@ export async function build(D) {
     bark: pbr('japanese_cedar_bark', [1, 2], { color: 0x8a7070 }), iris: new T.MeshStandardMaterial({ color: 0x7a50e0, emissive: 0x3a1a80, emissiveIntensity: .3 }) };
   water(D, 0, -40, 200, 80, 0x1a2a50, { y: -.6, sky: ['#5a3a7a', '#1a2a4a'], rings: 24 }).material.emissive = new T.Color(0x081030);
   // ── the landing ──
-  box(28, .4, 9, M.deck, 0, -.4, 1.4); box(28, .3, .3, M.old, 0, -.3, -3.1);
+  box(28, .4, 9, M.deck, 0, -.4, 1.4).name = 'route-surface'; box(28, .3, .3, M.old, 0, -.3, -3.1);
   for (let x = -13; x <= 13; x += 2.6) box(.4, 1.6, .4, M.old, x, -1.8, -3.1);
   box(.5, 1, .5, M.old, 11, 0, -2.6); add(new T.TorusGeometry(.3, .07, 6, 12), new T.MeshStandardMaterial({ color: 0xb89a60 }), 11, .8, -2.6, { rx: Math.PI / 2 });
   for (const [x, z] of [[-12.6, -2], [12.8, -1.8]]) stoneLantern(D, K, x, z, 1.4, { mat: M.stone });

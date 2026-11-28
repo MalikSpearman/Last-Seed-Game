@@ -102,7 +102,7 @@ export async function build(D) {
 
   // ── ground: a wet flagstone avenue that catches every lantern ──
   { const m = new T.Mesh(new T.PlaneGeometry(26, 110), pbr('rock_tile_floor', [6, 25], { color: 0xa99da9, rough: .53, metal: .06, ns: 1.4 }));
-    m.rotation.x = -Math.PI / 2; m.position.set(0, 0, -40); m.receiveShadow = true; S.add(m);
+    m.rotation.x = -Math.PI / 2; m.name = 'route-surface'; m.position.set(0, 0, -40); m.receiveShadow = true; S.add(m);
     const o = new T.Mesh(new T.PlaneGeometry(260, 260), pbr('mud_forest', [40, 40], { color: 0x5a4a6a })); o.rotation.x = -Math.PI / 2; o.position.y = -.02; o.receiveShadow = true; S.add(o); }
 
   // Copper gutter grates break up the slick lane at each market frontage.

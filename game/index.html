@@ -5484,10 +5484,10 @@ function modal(title,sub,bodyEl,acts){ return new Promise(res=>{ const m=h('div'
     m.addEventListener('click',e=>{ if(e.target===m&&!acts){ m.remove(); res(); } }); if(document.querySelector('.roam,.roam3d')){ m.classList.add('over-roam'); document.body.appendChild(m); } else overlay.appendChild(m); m._close=v=>{ m.remove(); res(v); }; modal.last=m; }); }
 function cardsModal(title,sub,ids,counts){ const g=h('div','grid'); const seen={}; ids.forEach(id=>{ if(counts){ if(seen[id]){ seen[id].n++; seen[id].el.querySelector('.c-tag').textContent='×'+seen[id].n+(tagOf(id)?' · '+tagOf(id):''); return; } const el=cardEl(id); seen[id]={n:1,el}; g.appendChild(el); } else g.appendChild(cardEl(id)); }); if(!ids.length) g.innerHTML='<p style="opacity:.7">Empty.</p>'; return modal(title,sub,g); }
 // free roam test: which connected region to start in (the world runs on into the others either way)
-const ROAM_REGIONS=[['w_graves','Willow','Graves · watermill · river village'],['bamboo','Moonlit Bamboo Road','The long road, the stream, the shrine'],['road','Festival','Sunset road · festival avenue · sake bar alley'],['nw_street','Neon Ward','Street · teahouse · snack bar · rooftop · expressway'],['harbor','Coast','Harbor · cliff dojo · lighthouse · whalebone shore']];
+const ROAM_REGIONS=[['w_graves','Willow','Graves · watermill · river village'],['bamboo','Moonlit Bamboo Road','The long road, the stream, the shrine'],['road','Festival','Sunset road · festival avenue · sake bar alley'],['nw_street','Neon Ward','Street · teahouse · snack bar · rooftop · expressway'],['harbor','Coast','Harbor · cliff dojo · lighthouse · whalebone shore'],['frostbell','Frostbell Commons','Snowbound village · noodle counter · dyer’s lane']];
 function roamRegionPick(){ const g=h('div','rregion'); if(!document.getElementById('rregcss')){ const st=document.createElement('style'); st.id='rregcss'; st.textContent='.rregion{display:grid;gap:8px;min-width:min(520px,80vw)}.rregion button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;border-radius:12px;border:1px solid rgba(255,210,120,.45);background:rgba(20,14,34,.85);color:#fff;cursor:pointer;text-align:left}.rregion button:hover{background:rgba(255,190,80,.2)}.rregion b{font:800 18px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffd27a}.rregion span{font:14px system-ui;opacity:.8}'; document.head.appendChild(st); }
   ROAM_REGIONS.forEach(([k,n,d])=>{ const b=h('button','',`<b>${n}</b><span>${d}</span>`); b.type='button'; b.onclick=()=>{ Snd.sfx('click'); modal.last&&modal.last._close(k); }; g.appendChild(b); });
-  return modal('Where to roam','Pick a region to start in. Walk off either end of an area to reach the next one.',g,[['Cancel','alt',null]]); }
+  return modal('Where to roam','Pick a region. The main road connects Willow to the Coast. Frostbell is a separate village.',g,[['Cancel','alt',null]]); }
 function roamPick(){ const ids=['kaede',...Object.keys(ROAM_HEROES).filter(id=>id!=='kaede'&&FIGHTERS[id]&&FIGHTERS[id].deck)];
   const g=h('div','rpick'); ids.forEach(id=>{ const b=h('button','rp',`<i style="background-image:url(img/p_${id}.webp)"></i><b>${FIGHTERS[id].name}</b>`); b.onclick=()=>{ Snd.sfx('click'); modal.last&&modal.last._close(id); }; g.appendChild(b); });
   return modal('Free roam test','Pick who to play as',g,[['Cancel','alt',null]]); }
@@ -5729,7 +5729,7 @@ function roamNode(ev,stage){ if(stage>2||!run||run.quick) return; const ok=Objec
 // ── Free roam (3D): the Moonlit Bamboo Road in HD-2D. Encounters are real card fights on the 3D stage, then back to the road ──
 function roamMusic(z){ try{ z=z||''; const has=k=>Snd.hasMusic&&Snd.hasMusic(k), pick=a=>{ a=a.filter(has); return a.length?a[Math.floor(Math.random()*a.length)]:null; };
   const cur=window.__roamTrack, keep=a=>a.includes(cur)&&has(cur)?cur:pick(a);
-  let m= /^nw_/.test(z)?keep(['neon','neon2','neon3'])
+  let m= z==='ring_concourse'?keep(['fest1','fest0']):/^nw_/.test(z)?keep(['neon','neon2','neon3'])
     : /^w_/.test(z)?keep(['roam_willow'])
     : z==='festival'?keep(['roam_matsuri','roam_fest'])
     : /^(road|sakebar)$/.test(z)?keep(['roam_fest','roam'])
@@ -5741,16 +5741,73 @@ function roamMusic(z){ try{ z=z||''; const has=k=>Snd.hasMusic&&Snd.hasMusic(k),
   m=m||['roam','fest1','fest0','battle2'].find(has); if(m&&m!==cur){ window.__roamTrack=m; Snd.music(m); } else if(m) Snd.music(m); }catch(e){} }   /* free roam: the travelling theme; the Neon Ward has its own */
 // a fighter with no free-roam sheet walks the 3D road as their battle sprite (one frame, anchored at the feet)
 function roamSoloAtlas(id){ return new Promise(r=>{ const im=new Image(); im.onload=()=>{ const w=im.naturalWidth, hh=im.naturalHeight, f=[[0,0,w,hh,w/2,hh]]; r({file:null,url:im.src,full:{idle:f,run:f,jab:f}}); }; im.onerror=()=>r(null); im.src=A('img/'+id+'.webp'); }); }
+// The grounds borrow the current bracket and keep the envelope story on this run's save.
+async function visitTournamentGrounds(runAtEntry, rival, station) {
+  if (run !== runAtEntry) return;
+  const q = run.frostbell;
+  if (station === 'gate') {
+    return modal('Fighters’ entrance','Next bout · '+rival.name,ptxt('The gate marshal checks your name against the draw and opens the passage to the ring.'),
+      [['Keep exploring','alt'],['Enter the ring','','fight']]);
+  }
+  if (station === 'board') {
+    const draw=h('ol');
+    for(let i=0;i<(8>>run.stage);i++){
+      const pair=brKids(run.br,run.stage,i),line=document.createElement('li');
+      line.textContent=pair.map(id=>getF(id).name).join('  vs  ')+(pair.includes(HERO)?'  ·  Your bout':'');
+      draw.appendChild(line);
+    }
+    await modal('West ticket arcade',ROUNDS[run.stage].name+' · official draw',draw,[['Close','alt']]);
+    return;
+  }
+  if (station === 'drum') {
+    const play=await modal('Supporters’ terrace','Festival drum',ptxt('The drummers leave a space at the front. Join the twenty-beat call before the next match.'),[['Step back','alt'],['Join in','','play']]);
+    if(play==='play'){
+      const yard=document.querySelector('.roam3d');yard?.classList.add('away');
+      try { await mgDrum(Math.random); } finally { yard?.classList.remove('away'); }
+    }
+    return;
+  }
+  if (station === 'rail') {
+    const sig = CARDS[rival.sig];
+    const choice = await modal('Warm-up rail', rival.name+' is drilling '+sig.name,
+      cardEl(rival.sig), [['Watch the deck','alt','deck'],['Try the pad','','pad'],['Step back','alt']]);
+    if (choice === 'deck') await cardsModal(rival.name+' · scouting',rival.title,rivalDeck(rival,run.stage),true);
+    return choice === 'pad' ? 'pad' : null;
+  }
+  if (station === 'envelope') {
+    if (!q) return modal('The visitor','West corner',ptxt('A corner runner slips a red envelope under a ledger. Outside the kitchen, Mama Koi watches the runner’s hands.'));
+    if (q.choice) return modal(q.choice==='warn'?'The cornerman':'The steward','West corner',ptxt(q.choice==='warn'?'“I counted every coin. That envelope never reached our fighter. I’ll tell Koi.”':'The steward taps the red seal in her evidence book. “I’ve got what I need.”'));
+    const choice = await modal('The red envelope','A runner offers the opposing corner a sealed purse.',
+      ptxt('The corner towel hides the exchange from the steward. You have a clear view from here.'),
+      [['Walk on','alt'],['Warn the corner','','warn'],['Call the steward','','report']]);
+    if (choice && run===runAtEntry) { q.choice=choice; q.witnessRound=run.stage; autoSave(); }
+    return;
+  }
+  if (!q && run.stage<3) {
+    const take = await modal('Mama Koi’s counter','A bowl with a favor attached',
+      ptxt('“They tried to buy a round at my counter. See that runner by the west corner rail? See where the red envelope goes. Come eat after your bout.”'),
+      [['Another time','alt'],['Take the favor','','yes']]);
+    if (take && run===runAtEntry) { run.frostbell={acceptedRound:run.stage}; autoSave(); }
+  } else if (!q || q.paid) {
+    await modal('Mama Koi’s counter','The broth is still hot',ptxt(q?.choice==='warn'?'The cornerman lifts his bowl to you. Koi has saved him a stool.':q?.choice==='report'?'The steward’s evidence ledger lies beside a half-finished bowl.':'“Final bout soon. Take a breath. You know what you came here for.”'));
+  } else if (!q.choice || (run.stage<=q.witnessRound && run.stage<3)) {
+    await modal('Mama Koi’s counter','The red envelope',ptxt(q.choice?'“Go fight. I’ll keep a bowl warm for when you come back.”':'Koi tips her chin toward the visitor west of the well.'));
+  } else {
+    q.paid=true; run.mon+=8; autoSave();
+    await modal('A place at the counter','Favor complete · +8 Mon',ptxt(q.choice==='warn'?'The cornerman is waiting with your prize money. “You let us settle it ourselves,” he says. Koi sets a second bowl beside yours.':'The steward brings the witness fee. Koi slides you a bowl. “Good. Let them explain that envelope to somebody with a whistle.”'));
+  }
+}
+
 async function free3d(opts){ opts=opts||{}; if(document.querySelector('.roam3d,.roam')) return null;
   try{ document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); }catch(e){}
   const INRUN=!!(opts.inRun&&run), ST=opts.stage||0, LOOT=[]; let RES=null; const PR=INRUN?new Promise(r=>RES=r):null;
   const RH=INRUN?HERO:(opts.hero&&(opts.hero==='kaede'||(ROAM_HEROES[opts.hero]&&FIGHTERS[opts.hero]&&FIGHTERS[opts.hero].deck)))?opts.hero:'kaede';
-  let AT=RH==='kaede'?ROAM_ATLAS:ROAM_HEROES[RH]; if(!AT&&INRUN) AT=await roamSoloAtlas(RH); if(!AT){ if(INRUN) return freeRoam(opts); AT=ROAM_ATLAS; }
+  let AT=RH==='kaede'?ROAM_ATLAS:ROAM_HEROES[RH]; if(!AT&&INRUN) AT=await roamSoloAtlas(RH); if(!AT){ if(opts.grounds){toast("Fighter art unavailable.");return;} if(INRUN) return freeRoam(opts); AT=ROAM_ATLAS; }
   if(!INRUN){ HERO=RH; { const k=FIGHTERS[RH], HH=HEROES[RH]||{hp:70}; run={n:store.runs+1,hero:RH,hp:HH.hp,maxHp:HH.hp,deck:(k.deck||FIGHTERS.kaede.deck).slice(),mentor:mentorOptions()[0],inn:[RH],stage:0,ghostDef:null,hype:0,fatigue:0,mon:10,conds:[],coach:null,bond:null,quests:[],perks:{guard:0,spirit:0,energy:0},intel:{},stats:{t0:Date.now(),dmg:0,taken:0,big:0,combo:0,ctr:0,pctr:0,fights:0,won:0,turns:0},spirit:0,quick:true,tut:false,roam:true,br:{slots:[],w:{}}}; } }
   const me=run, wrap=h('div'); document.body.appendChild(wrap); app.classList.add('dim');
   roamMusic(opts.start);
-  let M; try{ M=await import('./r3d/roam_mode.js'); }catch(e){ console.warn('roam3d',e); wrap.remove(); app.classList.remove('dim'); toast('3D free roam could not load. Opening the 2.5D road.'); return freeRoam(opts); }
-  const done=()=>{ try{ Snd.amb(null); }catch(e){} wrap.remove(); app.classList.remove('dim'); if(INRUN){ RES(LOOT.length?LOOT.join(' · '):'You walk back to the road empty-handed.'); return; } if(run===me) run=null; title(); };
+  let M; try{ M=await import('./r3d/roam_mode.js'); }catch(e){ console.warn('roam3d',e); wrap.remove(); app.classList.remove('dim'); if(opts.grounds){toast('The grounds could not load.');return;} toast('3D free roam could not load. Opening the 2.5D road.'); return freeRoam(opts); }
+  const done=(result)=>{ try{ Snd.amb(null); }catch(e){} wrap.remove(); app.classList.remove('dim'); if(INRUN){ RES(opts.grounds?result:(LOOT.length?LOOT.join(' · '):'You walk back to the road empty-handed.')); return; } if(run===me) run=null; title(); };
   const note=r=>{ if(INRUN&&r&&r.text) LOOT.push(r.text.replace(/^Chest · /,'')); return r; };
   // a foe's battle sprite as a plain image URL for the 3D road (cut out of its pack once)
   // paper sprites on: the 3D road gets the same paper outline as the battle (every frame of the hero's sheet, foes and NPCs)
@@ -5764,12 +5821,49 @@ async function free3d(opts){ opts=opts||{}; if(document.querySelector('.roam3d,.
       const out={}; for(const k in frames) out[k]=frames[k].map(f=>{ const [nx,ny,nw,nh,o]=place.get(f.slice(0,4).join(',')); return [nx,ny,nw,nh,f[4]+o,f[5]+o].concat(f.slice(6)); });
       const bl=await new Promise(r=>cv.toBlob(r,'image/png')); return bl?{url:URL.createObjectURL(bl),frames:out,idleH:frames.idle&&frames.idle[0][3]}:{url,frames}; }catch(e){ console.warn('paper roam',e); return {url,frames}; } };
   const packArt=async p=>{ if(PK[p]) return PK[p]; const E=PACKS.img&&PACKS.img[p]; if(!E) return A(p); try{ const im=await pkImg(E[0]); if(!im) return A(p); if(PK[p]) return PK[p]; const [,x,y,w,hh]=E, cv=document.createElement('canvas'); cv.width=w; cv.height=hh; cv.getContext('2d').drawImage(im,x,y,w,hh,0,0,w,hh); const bl=await new Promise(r=>cv.toBlob(r,'image/webp',.92)); return PK[p]=PK[p]||URL.createObjectURL(bl); }catch(_){ return A(p); } }, foeArt=async id=>ppURL(await packArt('img/foe_'+id+'.webp'));
-  const npcs=[]; if(INRUN){ for(const id of (opts.npcIds||roamNpcs(2,ST,opts.map||'bamboo'))){ const ment=!ROAM_NPC[id]&&!!MENTORS[id], nm=(ment?MENTORS[id].name:(FIGHTERS[id]||{}).name)||id; npcs.push({id,npc:true,ment,label:'Talk to '+nm,url:await ppURL(await packArt('img/'+id+'.webp'))}); } }
+  const npcs=[]; if(INRUN&&!opts.grounds){ for(const id of (opts.npcIds||roamNpcs(2,ST,opts.map||'bamboo'))){ const ment=!ROAM_NPC[id]&&!!MENTORS[id], nm=(ment?MENTORS[id].name:(FIGHTERS[id]||{}).name)||id; npcs.push({id,npc:true,ment,label:'Talk to '+nm,url:await ppURL(await packArt('img/'+id+'.webp'))}); } }
   const npcTalk=async id=>{ if(run!==me) return null; const used=()=>{ const ru=run.roamUsed=run.roamUsed||[], k='n:'+ST+':'+id; if(!ru.includes(k)) ru.push(k); };
     if(!ROAM_NPC[id]&&MENTORS[id]){ const M=MENTORS[id]; await talk(M.meet.lines.map(([w,t])=>[w==='@'?HERO:w,t])); store.metM=store.metM||[]; if(!store.metM.includes(id)) store.metM.push(id); save(); Snd.sfx('steal'); used(); LOOT.push(M.name+' met');
       await modal('A new mentor',`<b>${M.name}</b> · ${M.sub}<br>${M.pass}<br><br>From your next run you can choose ${M.name} as your mentor, with their technique <b>${CARDS[M.card].name}</b>.`,'',[['Good','','ok']]); return {text:'New mentor: '+M.name,col:'#ffd27a'}; }
     const N=ROAM_NPC[id]; if(!N) return null; await talk(N.lines); const msg=await N.go(); used(); if(msg) LOOT.push(msg); return {text:msg}; };
-  try{ await M.createRoam(wrap,{ start:opts.start, single:INRUN, npcs, npcTalk, exitLabel:INRUN?'Leave the zone':null, maxFoes:INRUN?3:null, music:roamMusic, foePool:(INRUN&&ROAM_POOL[opts.map])||ROAM_POOL.bamboo, paper:paperOn()?ppURL:null, ...(await ppAtlas(AT.url||('img/'+AT.file),AT.full).then(r=>({atlas:r.url,frames:r.frames,idleH:r.idleH}))), glide:RH==='ito'?{run:{lift:.42,bob:.07,lean:.2,sway:.05}}:null, name:FIGHTERS[RH].name, ava:await packArt(`img/p_${RH}.webp`), foeArt,
+  try{
+    let grounds=null;
+    if(opts.grounds){
+      const rival=getF(oppId()), quest=run.frostbell;
+      // Share battle's bio-derived scale, including the donor sprite for a bracket ghost.
+      const rivalSource=await packArt(sprOf(rival));
+      const ringHeight=id=>1.8*(SCALE[id]||1);
+      grounds={heroId:HERO,rivalId:rival.sprite||rival.id,ringHeight,
+        paper:paperOn(),paperURL:ppURL,paperAtlas:ppAtlas,
+        pairings:Array.from({length:8>>run.stage},(_,i)=>brKids(run.br,run.stage,i).map(id=>getF(id).name)),
+        name:rival.name,ghost:rival.ghost,rivalSource,rival:await ppURL(rivalSource),
+        koi:await ppURL(await packArt('img/koi.webp')),
+        visitor:quest?.choice==='warn'?'apprentice':quest?.choice==='report'?'clerk':'courier',
+        returnGuest:!!quest?.choice && run.stage>quest.witnessRound,
+        heroName:hero().name, round:ROUNDS[run.stage].name,
+        prepareLineup:async()=>{
+          if(!store.seenHow){store.seenHow=true;save();await howModal();}
+          await talk(STORY.prefight(rival).concat(mentorPre(rival)));
+          return run===me;
+        },
+        rivalWalk:async()=>{
+          const id=rival.sprite||rival.id;
+          const art=id==='kaede'?ROAM_ATLAS:ROAM_HEROES[id];
+          if(!art?.full.run)return null;
+          const idle=art.full.idle,runFrames=art.full.run;
+          const sheet=await ppAtlas('img/'+art.file,{idle,run:runFrames});
+          return {url:sheet.url,frames:sheet.frames,idleH:sheet.idleH||idle[0][3]};
+        },
+        announce:side=>{
+          if(side==='round')return Snd.voice('ann',['r16','r0','r1','r2'][me.stage],{pri:true,exact:true})||0;
+          const id=side==='west'?HERO:(rival.sprite||rival.id);
+          if(Snd.has('ann','n_'+id))return Snd.voice('ann','n_'+id,{pri:true,exact:true})||0;
+          return Snd.has(id,'_ann')?Snd.voice(id,'_ann',{pri:true,exact:true})||0:0;
+        },
+        warmVoices:()=>Snd.need('ann'),stopVoice:()=>Snd.stopVoice(),
+        visit:station=>visitTournamentGrounds(me,rival,station)};
+    }
+    await M.createRoam(wrap,{ grounds,start:opts.start, single:INRUN, npcs, npcTalk, exitLabel:opts.grounds?'Back to bracket':INRUN?'Leave the zone':null, maxFoes:INRUN?3:null, music:roamMusic, foePool:(INRUN&&ROAM_POOL[opts.map])||ROAM_POOL.bamboo, paper:paperOn()?ppURL:null, ...(await ppAtlas(AT.url||('img/'+AT.file),AT.full).then(r=>({atlas:r.url,frames:r.frames,idleH:r.idleH}))), glide:RH==='ito'?{run:{lift:.42,bob:.07,lean:.2,sway:.05}}:null, name:FIGHTERS[RH].name, ava:await packArt(`img/p_${RH}.webp`), foeArt,
     stats:()=>({hp:Math.max(0,run.hp),max:run.maxHp,mon:run.mon||0}),
     sfx:k=>{ try{ Snd.sfx(k==='alert'?'vs':k==='swing'?'whoosh':k); }catch(e){} },
     settings:()=>{ try{ openSettings(); }catch(e){} },
@@ -5794,7 +5888,7 @@ async function free3d(opts){ opts=opts||{}; if(document.querySelector('.roam3d,.
       else if(sk==='auto'||!stageOf(sk)){ window.__ls3dKey=where||'road'; win=await battle(F,0,Object.assign(base,{hd3d:true,bridgeX})); window.__ls3dKey=null; } else win=await stageBattle(F,0,stageCustom(sk,base));
       if(run!==me) return false; if(INRUN){ RS_b=null; RS_where='festival'; RS_ctx=null; try{ autoSave(); }catch(_){ } } show(h('div','scr')); app.classList.add('dim'); roamMusic(window.__R3&&window.__R3.zone);
       if(!win&&INRUN){ addCond('rattled'); LOOT.push('Knocked out in the zone (Rattled)'); return 'leave'; }
-      if(!win){ run.hp=Math.max(1,Math.round(run.maxHp*.5)); } return !!win; } }); }catch(e){ console.warn('roam3d',e); wrap.remove(); app.classList.remove('dim'); if(INRUN) return freeRoam(opts); toast('3D free roam could not load.'); title(); return null; }
+      if(!win){ run.hp=Math.max(1,Math.round(run.maxHp*.5)); } return !!win; } }); }catch(e){ console.warn('roam3d',e); wrap.remove(); app.classList.remove('dim'); if(opts.grounds){toast('The grounds could not load.');return;} if(INRUN) return freeRoam(opts); toast('3D free roam could not load.'); title(); return null; }
   return PR;
 }
 function freeRoam(opts){ opts=opts||{}; let RES=null; const PR=new Promise(r=>RES=r);
@@ -7139,11 +7233,18 @@ function bracket(first,popKeys){ app.classList.add('dim'); RS_where='bracket'; R
   const opp=getF(oppId()), RD=rivalRound(run.stage);
   const np=h('div','nextp'); np.innerHTML=`<div class="you"><div class="ava" style="--c:${hero().color};background-image:url(img/p_${HERO}.webp)"></div><div><div class="t">${hero().name}</div><div class="s"><span class="hpm">HP ${run.hp}/${run.maxHp}</span> · ${run.deck.length} cards</div></div></div><div class="vsl">VS</div>
    <div class="opp"><div class="ava ${opp.tint?'gh':''}" style="--c:${opp.color};background-image:url(${avaOf(opp)})"></div><div><div class="t">${opp.name}</div><div class="s">${opp.title}${run.stage?` · Lv ${run.stage+1}`:''}</div>${rivalLv(opp.sprite||opp.id)?`<div class="rivtag" data-tip="<b>Rival file</b> — you have faced ${opp.name} ${store.rivals[opp.sprite||opp.id]} times. ${RIVAL_TXT[rivalLv(opp.sprite||opp.id)]}.">Rival file ${RIVAL_TXT[rivalLv(opp.sprite||opp.id)]}</div>`:''}</div></div>
-   <div class="col"><button class="btn sm" data-a="fight">Fight</button></div><div class="col"><button class="btn alt sm" data-a="scout">Scout rival</button><button class="btn alt sm" data-a="deck">My deck</button></div>`;
+   <div class="col"><button class="btn sm" data-a="fight">Fight</button><button class="btn alt sm" data-a="grounds">Walk the grounds</button></div><div class="col"><button class="btn alt sm" data-a="scout">Scout rival</button><button class="btn alt sm" data-a="deck">My deck</button></div>`;
   s.appendChild(np); s.appendChild(relicBar());
   np.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; Snd.sfx('click'); const k=a.dataset.a;
     if(k==='deck') cardsModal('Your deck',`${run.deck.length} cards · mentor: ${run.mentor.name} (${CARDS[run.mentor.card].name})`,run.deck.slice().sort(),true);
     if(k==='scout') cardsModal(opp.name+' · '+opp.title,`${Math.round(RD.hp*rivalHpMul(opp)*EDIFF.rh[Math.min(3,run.stage)])} HP${RD.power?' · starts with '+RD.power+' Power':''}${run.stage?` · level ${run.stage+1}: ${RD.honed} techniques sharpened`:''} · signature: ${CARDS[opp.sig].name}. Beat them to steal one technique.`,rivalDeck(opp,run.stage).slice().sort(),true);
+    if(k==='grounds' && !a.disabled){
+      a.disabled=true; const current=run, scheduledStage=run.stage;
+      free3d({inRun:true,grounds:true,start:'ring_concourse'}).then(result=>{
+        if(run!==current||current.stage!==scheduledStage) return;
+        if(result==='fight'){onFit=null; fight(null,true);} else if(s.isConnected) bracket(false);
+      }).finally(()=>{a.disabled=false;});
+    }
     if(k==='fight'){ onFit=null; fight(); } });
   show(s,Snd.hasMusic('bracket')?'bracket':'title'); if(!store.tutDone&&!run.quick&&!(store.tips||{}).b_br) setTimeout(()=>{ const f=s.querySelector('[data-a=fight]'); if(f&&s.isConnected) coach('b_br',f,'This is the <b>bracket</b>. <b>Fight</b> starts your next match and <b>Scout rival</b> shows their deck first. Beat a rival and you steal one of their techniques.'); },900);
 }
@@ -7172,8 +7273,8 @@ async function kingFight(rs){ const me=run, dk=run.dk, alive=GENERALS.filter(g=>
   else { run.hp=Math.max(1,run.hp); await modal('The castle still stands','You are champion all the same',`<p style="font-size:.17rem;line-height:1.4;max-width:6rem;color:#e9e2f7;text-align:center">Magatsu looks at the cup in your hands, laughs, and walks back into the dark. Whoever carries your torch next inherits this fight.</p>`,[['Continue']]); } }
 
 // ── fight flow ──
-async function fight(rs){ const opp=getF(oppId()), stage=run.stage; if(!rs&&!store.seenHow){ store.seenHow=true; save(); await howModal(); }
-  const me=run; if(!rs){ await talk(STORY.prefight(opp).concat(mentorPre(opp))); if(run!==me) return; await vsSplash(opp,stage); if(run!==me) return; } RS_where='fight'; RS_ctx=null; const win=await battle(opp,stage); if(run!==me) return; RS_b=null;
+async function fight(rs,throughGate=false){ const opp=getF(oppId()), stage=run.stage; if(!rs&&!store.seenHow){ store.seenHow=true; save(); await howModal(); }
+  const me=run; if(!rs){ if(!throughGate) await talk(STORY.prefight(opp).concat(mentorPre(opp))); if(run!==me) return; await vsSplash(opp,stage,undefined,throughGate); if(run!==me) return; } RS_where='fight'; RS_ctx=null; const win=await battle(opp,stage,undefined,throughGate); if(run!==me) return; RS_b=null;
   if(!win){ Snd.sfx('lose'); return endRun(stage,false); }
   run.hp=Math.min(run.maxHp,run.hp+15); metaWin(); run.fatigue=Math.max(0,run.fatigue-1); const pay=Math.round((20+4*run.hype)*(run.coach==='showman'?1.5:1)); run.mon+=pay; run.hype+=1+(run.coach==='showman'?1:0);
   RS_where='afterwin'; RS_ctx={pay}; autoSave(); return afterWin(opp,stage,pay,me); }
@@ -7230,7 +7331,7 @@ function fightPreload(opp,onProg){ const urls=fightAssets(opp), keep=[]; let n=0
   const snd=[HERO,opp&&(opp.sprite||opp.id)].map(w=>{ let p; try{ p=Snd.need&&Snd.need(w); }catch(e){} return Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,8000))]).then(tick,tick); });
   return Promise.all([...Array(6)].map(lane).concat(snd)).then(()=>{ FPRE.keep=keep; onProg&&onProg(1); return urls.length; }); }
 try{ window.__lsFP={fightAssets,fightPreload,FPRE}; }catch(e){}
-function vsSplash(opp,stage,label){ return new Promise(res=>{ Snd.setMech('valka',false); const TH=theme(opp,stage,!!label); Snd.preload(['v_'+(opp.sprite||opp.id),'v_ryo','v_assist','m_'+TH].concat(run.deck.concat([run.mentor.card]).map(c=>'v_'+CARDS[c].owner).filter(x=>x!=='v_'+HERO&&!/neutral|journey/.test(x)).concat(['v_'+HERO]))); Snd.music(TH); Snd.sfx('vs'); if(!label) setTimeout(()=>Snd.voice('ann',['r16','r0','r1','r2'][stage]||'r2',{pri:true}),250*speed); let vsEnd=performance.now()+3900*speed; const vsExt=ms=>{ vsEnd=Math.max(vsEnd,performance.now()+ms); }; let vsReady=false, vsWant=false; const vsCap=performance.now()+9000*speed; const oV=opp.sprite||opp.id, oK=String(opp.id).replace(/^foe_/,''); Snd.need(HERO); Snd.need(oV); setTimeout(()=>{ if(opp.tint) Snd.voice(opp.sprite,'_lose',{pri:true,rate:.85}); },1500*speed); const v=h('div','vs');
+function vsSplash(opp,stage,label,roundAnnounced=false){ return new Promise(res=>{ Snd.setMech('valka',false); const TH=theme(opp,stage,!!label); Snd.preload(['v_'+(opp.sprite||opp.id),'v_ryo','v_assist','m_'+TH].concat(run.deck.concat([run.mentor.card]).map(c=>'v_'+CARDS[c].owner).filter(x=>x!=='v_'+HERO&&!/neutral|journey/.test(x)).concat(['v_'+HERO]))); Snd.music(TH); Snd.sfx('vs'); if(!label&&!roundAnnounced) setTimeout(()=>Snd.voice('ann',['r16','r0','r1','r2'][stage]||'r2',{pri:true}),250*speed); let vsEnd=performance.now()+3900*speed; const vsExt=ms=>{ vsEnd=Math.max(vsEnd,performance.now()+ms); }; let vsReady=false, vsWant=false; const vsCap=performance.now()+9000*speed; const oV=opp.sprite||opp.id, oK=String(opp.id).replace(/^foe_/,''); Snd.need(HERO); Snd.need(oV); setTimeout(()=>{ if(opp.tint) Snd.voice(opp.sprite,'_lose',{pri:true,rate:.85}); },1500*speed); const v=h('div','vs');
   v.innerHTML=`<div class="half hl" style="--c:${hero().color}"></div><div class="half hr" style="--c:${opp.color}"></div><img class="il" src="img/${HERO}.webp" alt=""><img class="ir ${opp.tint?'gh':''}" src="${sprOf(opp)}" alt="">
   <div class="rd"><div class="ribbon">${label||ROUNDS[Math.min(3,stage)].name}</div></div><div class="mark">VS</div><div class="nl">${hero().name}<small>${hero().title} · ${hero().epithet}</small></div><div class="nr">${opp.name}<small>${opp.title}</small></div><div class="vsload"><i><u></u></i><b>Loading</b></div>`;
   const warmAbort=new AbortController();
@@ -7276,7 +7377,7 @@ async function lsqArenaBg(){ try{
   if(top+bh>H) x.drawImage(src,sx,sy+(H-st)*ky,sw,st*ky,0,(H-top)*s2-1,OW,(top+bh-H)*s2+1);
   return c.toDataURL('image/jpeg',.88);
 }catch(_){ return null; } }
-function battle(opp,stage,custom){ return new Promise(resolve=>{ app.classList.remove('dim'); const RD=custom||rivalRound(stage); const bgEl=document.getElementById('bg'); document.body.classList.remove('ctrmode'); app.classList.remove('frzbg'); const __fb=custom&&custom.bg?(custom.stageLock?custom.bg:fightBg(custom.bg,opp)):null; if(__fb) bgEl.style.backgroundImage=`url(${__fb})`; window.__lsArena={host:bgEl,custom,bridgeX:RESUME?.bridgeX??custom?.bridgeX,bg:__fb||((/url\(["']?([^"')]+)/.exec(bgEl.style.backgroundImage||getComputedStyle(bgEl).backgroundImage)||[])[1])}; ls3dStart(bgEl,custom,window.__lsArena.bg); app.classList.toggle('paperon',paperOn()); window.__lsPaperSwap=()=>{ try{ app.classList.toggle('paperon',paperOn()); try{ packDraw(); }catch(_){} ['p','e'].forEach(sd=>{ const f=document.querySelector('.scr.battle .fighter.'+sd); if(!f||f.classList.contains('awk')) return; const id=sd==='p'?HERO:(opp.sprite||opp.id), tint=sd==='e'&&opp.tint, img=f.querySelector('.spr img'); if(!img) return; img.src=tint?sprOf(opp):sprB(id,sd==='p'?'img/'+HERO+'.webp':sprOf(opp)); f.classList.toggle('paper',!tint&&paperOf(id)); }); }catch(e){ console.warn('paper',e); } };   /* no inline backdrop = the tournament ring (img/arena.webp from the stylesheet), which has its own 3D set */ const VSF=!!(custom&&custom.vs); const NETB=!!(custom&&custom.net); const mods=VSF?{list:NETB?[]:[{p:{maxEnergy:1},e:{maxEnergy:1}}],names:[]}:fightMods(opp);   /* versus gives 4 Energy; online stays at the base 3 */ if(custom&&custom.mods) custom.mods.forEach(m=>mods.list.push(m));
+function battle(opp,stage,custom,throughGate=false){ return new Promise(resolve=>{ app.classList.remove('dim'); const RD=custom||rivalRound(stage); const bgEl=document.getElementById('bg'); document.body.classList.remove('ctrmode'); app.classList.remove('frzbg'); const __fb=custom&&custom.bg?(custom.stageLock?custom.bg:fightBg(custom.bg,opp)):null; if(__fb) bgEl.style.backgroundImage=`url(${__fb})`; window.__lsArena={host:bgEl,custom,bridgeX:RESUME?.bridgeX??custom?.bridgeX,bg:__fb||((/url\(["']?([^"')]+)/.exec(bgEl.style.backgroundImage||getComputedStyle(bgEl).backgroundImage)||[])[1])}; ls3dStart(bgEl,custom,window.__lsArena.bg); app.classList.toggle('paperon',paperOn()); window.__lsPaperSwap=()=>{ try{ app.classList.toggle('paperon',paperOn()); try{ packDraw(); }catch(_){} ['p','e'].forEach(sd=>{ const f=document.querySelector('.scr.battle .fighter.'+sd); if(!f||f.classList.contains('awk')) return; const id=sd==='p'?HERO:(opp.sprite||opp.id), tint=sd==='e'&&opp.tint, img=f.querySelector('.spr img'); if(!img) return; img.src=tint?sprOf(opp):sprB(id,sd==='p'?'img/'+HERO+'.webp':sprOf(opp)); f.classList.toggle('paper',!tint&&paperOf(id)); }); }catch(e){ console.warn('paper',e); } };   /* no inline backdrop = the tournament ring (img/arena.webp from the stylesheet), which has its own 3D set */ const VSF=!!(custom&&custom.vs); const NETB=!!(custom&&custom.net); const mods=VSF?{list:NETB?[]:[{p:{maxEnergy:1},e:{maxEnergy:1}}],names:[]}:fightMods(opp);   /* versus gives 4 Energy; online stays at the base 3 */ if(custom&&custom.mods) custom.mods.forEach(m=>mods.list.push(m));
   dailyReseed('bt'+stage+':'+opp.id+':'+((run.stats&&run.stats.fights)||0)); const EDX=(()=>{ if(custom&&custom.vs) return {h:1,p:0,x:1,gm:null,e:0}; if(run.tut&&stage===0&&!custom) return {h:1,p:0,x:1,gm:null,e:0}; const T=opp.tier, st=Math.min(3,stage||0), gm=gmOf(opp); if(!custom||!T) return {h:EDIFF.rh[st],p:EDIFF.rp[st],x:EDIFF.rx[st],gm}; return {h:EDIFF.fh[T]||1.1,p:EDIFF.fp[T]||0,x:EDIFF.fx[T]||1.15,gm,e:EDIFF.fe[T]||0}; })(); if(EDX.e) mods.list.push({e:{maxEnergy:EDX.e}}); const BRK=!custom&&!(run.tut&&stage===0), FOEB=!!(custom&&!custom.vs&&!custom.train&&!custom.net&&opp.tier&&opp.tier!=='demo'), FST=FOEB?({road:1,horde:1,boss:2,general:2,king:3,calamity:3}[opp.tier]||1):stage; if(BRK||FOEB) rivalMods(FOEB?{id:opp.id}:opp,FST,mods.list);   /* bracket rivals and every road foe, boss and general get power-ups and a random edge */ const b=new Battle({id:HERO,name:hero().name,hp:run.hp,maxHp:run.maxHp,deck:run.deck,el:hero().el,...(HEROES[HERO].kit||{}),life:HERO==='kuro'?(run.life||1):0,underdog:HERO==='kaede',ult:ULTS[HERO]?HERO:null,inn:run.inn||[HERO],spirit:run.spirit||0},{id:opp.id,name:opp.name,hp:custom&&custom.vs&&HEROES[opp.sprite||opp.id]?vsHP(opp.sprite||opp.id):Math.round((custom?Math.round(RD.hp*HPX):Math.round(RD.hp*(run.tut&&stage===0?.7:rivalHpMul(opp))))*EDX.h),gm:EDX.gm,xm:EDX.x,deck:(custom?opp.deck:rivalDeck(opp,stage)).concat(BRK||FOEB?rivalBuffCards(FST):[]).concat((FIGHTERS[opp.id]||{}).gear&&!opp.tint&&!(custom&&custom.vs)?[FIGHTERS[opp.id].gear]:[]),el:opp.el||(FIGHTERS[opp.sprite||opp.id]||{}).el,power:custom&&custom.vs?0:RD.power+EDX.p,toreo:!!((HEROES[opp.sprite||opp.id]||{}).kit||{}).toreo,...(BRK?rivalKit(opp):{}),ult:ULTS[opp.sprite||opp.id]?(opp.sprite||opp.id):null,saves:!custom&&(stage>=2||!!opp.tint||opp.id==='vex'),spirit:!custom&&stage===3?6:0,demon:['horde','general','king'].includes(opp.tier)},(gameRandom()*1e9)|0,run.mentor.card); b.mx=(run.mx||[]).map(m=>({card:m.card,used:false})); { const EM=(custom&&custom.emt)||rivalMentor(opp,stage,custom); b.emt=EM?{card:EM.card,used:false,M:EM}:null; } b.e.fk=opp.foe||null; if(custom&&custom.gim) gimApply(b,custom.gim,mods); if(custom&&((custom.pack&&custom.pack.length)||(custom.waves&&custom.waves.length))) b.group(custom.pack,custom.waves); RS_b=b; b.legacy=store.legacy.length; b.aiCtr=run.tut?0:COUNTER.ai[Math.min(3,stage)]; const TRAIN=!!(custom&&custom.train); if(TRAIN){ b.aiCtr=0; b.dummy=true; b.e.ult=null; b.emt=null; } window.__LS._b=b; window.__LS._rr=()=>rushResolve(); window.__LS._et=()=>{ busy=false; return endTurn(); }; window.__LS._spk=(x,y,c,t,d)=>sparkV3(x,y,c,t,d); window.__LS._gspk=(x,y,cr)=>guardSpark(x,y,cr); window.__LS._tag=(x,y,t,c)=>hitTag(x,y,t,c); window.__LS._art=k=>doArt(k); window.__LS._ev=()=>runEv(b.flush()); window.__LS._cut=(...a)=>cutin(...a); window.__LS._sf=(...a)=>superFlash(...a); window.__LS._fgc=(sd,n,cm)=>{ FGN[sd]=n; FGCH[sd]=cm; fgcShow(sd); }; window.__LS._ono=(...a)=>onoHit(...a);
   const s=h('div','scr battle intro'); const ms=run.mentor;
   s.innerHTML=`<div class="domains"><div class="dom p"></div><div class="dom e"></div><div class="seam"></div><div class="domcap p"></div><div class="domcap e"></div></div><div id="stage"><div class="field">
@@ -11991,7 +12092,7 @@ const VINTRO={"kaiko":{"_intro":"Kaiko. Tag's KAIJU underscore K-O. Don't make m
   async function finish(){ if(done) return; done=true; document.querySelectorAll('.cdu,.cd-rstamp').forEach(x=>x.remove()); ls3dCall('stop'); app.classList.remove('hd3dload'); document.body.classList.remove('ctrmode'); app.classList.remove('frzbg'); coachClose(); if(run.stats){ const S=run.stats; S.fights++; if(b.over==='p') S.won++; S.turns+=b.turn; } if(run.tut){ run.tut=false; store.tutDone=1; save(); } for(const sd of ['p','e']){ clearTimeout(fgT[sd]); clearTimeout(fgL[sd]); FGN[sd]=0; FGCH[sd]=null; if(FGC[sd]){ FGC[sd].remove(); FGC[sd]=null; } } hand.classList.remove('ctr-phase'); document.querySelectorAll('.clash,.ctrring,.staggertag').forEach(e=>e.remove()); abortBattle=null; devSkip=null; closeArts(); clearInterval(awTimers.p); clearInterval(awTimers.e); removeEventListener('keydown',onKey); onFit=null; uninspect(); clearInterval(intT); Snd.intense&&Snd.intense(false); if(b.over==='e') run.lastFoe=opp.name; if(b.over==='p'&&!run.quick&&!custom) fmXP(HERO,1); if(b.over==='p'&&fmLv(HERO)>=4){ const sp=$('.spr',F.p); if(sp) sp.animate([{translate:'0 0',scale:'1'},{translate:'0 -14%',scale:'1.04',offset:.35},{translate:'0 0',scale:'1.06',offset:.7},{translate:'0 0',scale:'1'}],{duration:900*speed,easing:'cubic-bezier(.2,.9,.3,1)',composite:'add'}); } if(b.over==='p') cheer(1.4); run.hp=Math.max(custom?1:0,b.p.hp); if(b.over==='p'&&mentorOf()==='kagari'&&run.hp>0){ run.hp=Math.min(run.maxHp,run.hp+4); setTimeout(()=>toast('Lantern-Light: +4 HP'),700); } if(b.over==='p'&&mentorOf()==='koi'&&run.hp>0){ run.mon=(run.mon||0)+12; setTimeout(()=>toast('Called in a Favor: +12 Mon'),900); } if(b.p.kuro) run.life=b.p.life; run.spirit=Math.floor(b.p.spirit*SPIRIT.carry); if(!custom) run.conds=[]; if(b.newCurses&&b.newCurses.length){ const nc=b.newCurses.slice(); nc.forEach(c=>run.deck.push(c)); setTimeout(()=>toast('Lasting curse: '+nc.map(c=>CARDS[c].name).join(' and ')+' stay'+(nc.length>1?'':'s')+' in your deck. A coach, the stalls or the shrine can lift it.'),900); } if(custom&&custom.bg) bgEl.style.backgroundImage=''; await sleep(300); resolve(b.over==='p'); }
 
   // go
-  const RZ=RESUME; RESUME=null; if(RZ) b.load(RZ); else b.begin(mods.list); if(window.__lsArena.bridgeX!=null) b.bridgeX=window.__lsArena.bridgeX; const evs=b.flush(); if(NETB){ if(NET.role==='host') NET.hf=Math.random()<.5; NET.send({t:'init',f:b.save().p,hf:NET.role==='host'?NET.hf:undefined,mt:run.mentor?{card:run.mentor.card,name:run.mentor.name,sprite:run.mentor.sprite||run.mentor.id,id:run.mentor.id||run.mentor.sprite,gh:!!run.mentor.gh}:null}); }   /* the host flips the coin: hf = the host goes first */ if(mods.names.length) setTimeout(()=>toast(mods.names.join(' · ')),1200); hud(evs[0]&&evs[0].s||b.snap()); if(b.es){ shownF=null; showFoe(false); if(!store.gTip){ store.gTip=1; save(); setTimeout(()=>toast('Group fight! Tap a foe (or their health bar) to switch targets. Cards marked ALL hit every foe.'),2600); } } if(run.tut&&!custom) setTimeout(()=>toast('Tutorial fight: your rival is holding back. Follow the coach tips.'),1500); setTimeout(async()=>{ await fightIntro(); if(!RZ) await roundIntro(custom?(custom.name||'Fight'):(ROUNDS[Math.min(3,stage)]||{}).name||'Round'); hudIn();
+  const RZ=RESUME; RESUME=null; if(RZ) b.load(RZ); else b.begin(mods.list); if(window.__lsArena.bridgeX!=null) b.bridgeX=window.__lsArena.bridgeX; const evs=b.flush(); if(NETB){ if(NET.role==='host') NET.hf=Math.random()<.5; NET.send({t:'init',f:b.save().p,hf:NET.role==='host'?NET.hf:undefined,mt:run.mentor?{card:run.mentor.card,name:run.mentor.name,sprite:run.mentor.sprite||run.mentor.id,id:run.mentor.id||run.mentor.sprite,gh:!!run.mentor.gh}:null}); }   /* the host flips the coin: hf = the host goes first */ if(mods.names.length) setTimeout(()=>toast(mods.names.join(' · ')),1200); hud(evs[0]&&evs[0].s||b.snap()); if(b.es){ shownF=null; showFoe(false); if(!store.gTip){ store.gTip=1; save(); setTimeout(()=>toast('Group fight! Tap a foe (or their health bar) to switch targets. Cards marked ALL hit every foe.'),2600); } } if(run.tut&&!custom) setTimeout(()=>toast('Tutorial fight: your rival is holding back. Follow the coach tips.'),1500); setTimeout(async()=>{ if(!throughGate) await fightIntro(); if(!RZ) await roundIntro(custom?(custom.name||'Fight'):(ROUNDS[Math.min(3,stage)]||{}).name||'Round'); hudIn();
       // Deal an ordinary local opening while the rival notice is up, and unlock after both finish.
       const notice=!RZ&&b.e.gm?gmCall(b.e.gm):null;
       const dealDuringNotice=notice&&!NETB&&evs.every(e=>
@@ -12146,9 +12247,9 @@ async function mgDrink(){ const G=mgOpen('The drinking contest','Keep the cup st
   await G.frame((t,dt)=>{ const cup=Math.min(4,Math.floor(t/3.4)), w=1.3+cup*.75; v+=dt*(w*(Math.sin(t*1.9+ph)+.7*Math.sin(t*3.3+ph*2))+dir*4.2+x*.6); v*=1-dt*1.4; x+=v*dt; if(x>1){ x=1; v=-.2; } if(x<-1){ x=-1; v=.2; }
     m.style.left=(50+x*46)+'%'; const ok=Math.abs(x)<.3; B.classList.toggle('ok',ok); tot+=dt; if(ok) inz+=dt; G.say(`Cup ${cup+1} of 5 · steady ${Math.round(100*inz/Math.max(.01,tot))}%`); if(t>=17) return false; });
   const fr=inz/Math.max(.01,tot), g=fr>=.78?3:fr>=.58?2:fr>=.38?1:0; return G.end(g,`Steady ${Math.round(fr*100)}% of the time.`+(g>=2?' The old man is impressed, and a little drunk.':g?'':' The room is spinning.')); }
-async function mgDrum(){ const G=mgOpen('Festival drum','Hit each drum as its note reaches the gold line. Tap or click the drums, or use A S D, or the left, down and right arrow keys.','festival');
+async function mgDrum(random=gameRandom){ const G=mgOpen('Festival drum','Hit each drum as its note reaches the gold line. Tap or click the drums, or use A S D, or the left, down and right arrow keys.','festival');
   G.a.innerHTML=`<div class="mg-drum"><b></b><b></b><b></b><em></em><div class="pads"><i>A</i><i>S</i><i>D</i></div></div>`; const D=$('.mg-drum',G.a), pads=[...D.querySelectorAll('.pads i')]; const FALL=1.25, notes=[]; let t=1.4;
-  for(let i=0;i<20;i++){ notes.push({t,l:(gameRandom()*3)|0}); t+=i>9&&gameRandom()<.4?.36:.62; } const END=t+.6; let now=0, hits=0; await G.start();
+  for(let i=0;i<20;i++){ notes.push({t,l:(random()*3)|0}); t+=i>9&&random()<.4?.36:.62; } const END=t+.6; let now=0, hits=0; await G.start();
   const hit=l=>{ pads[l].classList.remove('hit'); void pads[l].offsetWidth; pads[l].classList.add('hit'); const n=notes.find(n=>!n.done&&n.l===l&&Math.abs(n.t-now)<.17); if(n){ n.done=true; n.ok=true; hits++; if(n.el) n.el.remove(); Snd.sfx('impact'); } else Snd.sfx('click'); };
   pads.forEach((p,l)=>p.onpointerdown=e=>{ e.preventDefault(); hit(l); }); G.key(e=>{ const l={KeyA:0,KeyS:1,KeyD:2,ArrowLeft:0,ArrowDown:1,ArrowRight:2,Digit1:0,Digit2:1,Digit3:2}[e.code]; if(l!==undefined){ e.preventDefault(); hit(l); } });
   await G.frame(tt=>{ now=tt; notes.forEach(n=>{ if(n.done) return; const y=1-(n.t-tt)/FALL; if(y<0) return; if(!n.el){ n.el=h('u'); n.el.style.left=(16.67+n.l*33.33)+'%'; D.appendChild(n.el); } n.el.style.top=(y*78)+'%'; if(tt-n.t>.2){ n.done=true; n.el.classList.add('miss'); setTimeout(()=>n.el&&n.el.remove(),200); } });

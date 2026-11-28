@@ -1,5 +1,16 @@
 [
  {
+  "version": "0.3.105",
+  "date": "Nov 28, 2026",
+  "title": "Tournament grounds and the walking world",
+  "items": [
+   "Explore the tournament grounds between rounds. Read the bracket at the west ticket arcade, join the terrace drummer, scout your next rival, or follow Mama Koi’s tip about a fixed match.",
+   "At the fighters’ gate, enter the ring for a voiced introduction before VS. The fighters use their roster sizes, with paper outlines and shadows cast by the arena lighting. The introduction supports skip and reduced motion.",
+   "Visit Frostbell Village from Free Roam. Walk past layered timber shops and look through the open windows.",
+   "The roads through Willow Graves and Watermill Stream now connect through the shoreline and mill approach. Discover illustrated chests, changing light in the graveyard, and regional residents and roadside details throughout the walking world."
+  ]
+ },
+ {
   "version": "0.3.104",
   "date": "Nov 28, 2026",
   "title": "Arena art and combat fixes",

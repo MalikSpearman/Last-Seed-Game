@@ -1,25 +1,22 @@
-// The Tournament Ring (the main bracket arena, img/arena.webp): a great stone colosseum under a full moon. A cracked
+// The Tournament Ring (the main bracket arena, img/arena.webp): a great stone colosseum in late-afternoon sun. A cracked
 // flagstone floor with a gold ring inlaid around the fighting circle, a low rim wall hung with crimson pennants, packed
 // stands rising in three lantern-lit tiers behind it, floodlight banks on masts, tall stone pillars carrying huge crimson
 // bracket banners, flaming braziers on plinths at the front corners, the judges' pagoda over the far gate with the
 // crescent banner, streamers across the sky and embers drifting up.
+import { tournamentDaylight, bracketEmblem } from './tournament_identity.js';
 import { T } from './diorama.js';
-import { kit, rng, sky, moon, pbr, ctex, cvs, bannerTex, flames, drift, scatter, decals, pagoda, model } from './kit.js';
+import { kit, rng, pbr, ctex, cvs, bannerTex, flames, drift, scatter, decals, pagoda, model } from './kit.js';
 
-export const PRESET = { c: [0, 0, 0], gap: 3.4, pitch: .2, cover: 1.5, slots: [[4.4, -2], [-4.4, -2.2], [1.6, -3.4]], sum: [-5.6, .8], exposure: 1.5 };
+export const PRESET = { c: [0, 0, 0], gap: 3.4, pitch: .2, cover: 1.5, slots: [[4.4, -2], [-4.4, -2.2], [1.6, -3.4]], sum: [-5.6, .8], exposure: 1.29, fx:{bloom:.16,thr:1.65,env:.23} };
 
 // the crowd: rows of heads and shoulders in the dark, picked out by lantern light, with glowsticks and phone lights
-const crowd = glow => cvs(1024, 256, (g, W, H) => { const R = rng(glow ? 31 : 30); g.fillStyle = glow ? '#000' : '#1e1430'; g.fillRect(0, 0, W, H);
+const crowd = (glow, paper) => cvs(1024, 256, (g, W, H) => { const R = rng(glow ? 31 : 30); g.fillStyle = glow ? '#000' : '#553e49'; g.fillRect(0, 0, W, H);
   for (let row = 0; row < 7; row++) { const y = 24 + row * 34, s = 9 + row * .6;
-    for (let x = R.r(0, 14); x < W; x += R.r(13, 19)) { const lit = R(); if (!glow) { g.fillStyle = `hsl(${R.r(250, 330)},${R.r(15, 35)}%,${R.r(16, 30) + lit * 14}%)`; g.beginPath(); g.ellipse(x, y + s * 1.4, s * 1.1, s * .9, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x, y, s * .55, 0, 7); g.fill(); }
+    for (let x = R.r(0, 14); x < W; x += R.r(13, 19)) { const lit = R(); if (!glow) { g.fillStyle = `hsl(${R.r(0, 365)},${R.r(15, 35)}%,${R.r(24, 45) + lit * 14}%)`; g.beginPath(); g.ellipse(x, y + s * 1.4, s * 1.1, s * .9, 0, 0, 7); g.moveTo(x+s*.55,y); g.arc(x, y, s * .55, 0, 7); if (paper) { g.strokeStyle='#e8decf'; g.lineWidth=1.3; g.stroke(); } g.fill(); }
       if (R() < .05) { g.fillStyle = ['#ff70c0', '#70e0ff', '#ffd060', '#ffffff'][(R() * 4) | 0]; g.globalAlpha = glow ? 1 : .8; g.fillRect(x - 1.5, y - s * 1.4, 3, s * 1.1); g.globalAlpha = 1; }
       else if (glow && lit > .8) { g.fillStyle = `rgba(255,170,90,${(lit - .8) * 1.6})`; g.beginPath(); g.arc(x, y, s * .5, 0, 7); g.fill(); } } }
   if (!glow) { g.fillStyle = 'rgba(255,150,80,.06)'; g.fillRect(0, 0, W, H); } });
 // the bracket emblem on the big banners (a gold tournament bracket over a flame)
-const bracketEmblem = (g, cx, cy) => { g.strokeStyle = '#f0c766'; g.lineWidth = 9; g.lineCap = 'square';
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 70, cy - 70); g.lineTo(cx + s * 40, cy - 70); g.lineTo(cx + s * 40, cy - 20); g.lineTo(cx + s * 70, cy - 20); g.moveTo(cx + s * 40, cy - 45); g.lineTo(cx + s * 10, cy - 45); g.lineTo(cx + s * 10, cy + 10); g.stroke(); }
-  g.beginPath(); g.moveTo(cx - 10, cy + 10); g.lineTo(cx + 10, cy + 10); g.moveTo(cx, cy + 10); g.lineTo(cx, cy + 40); g.stroke();
-  g.fillStyle = '#f0a040'; g.beginPath(); g.moveTo(cx - 60, cy + 120); g.quadraticCurveTo(cx - 40, cy + 60, cx, cy + 50); g.quadraticCurveTo(cx + 40, cy + 60, cx + 60, cy + 120); g.quadraticCurveTo(cx, cy + 90, cx - 60, cy + 120); g.fill(); };
 const crescent = (g, cx, cy) => { g.fillStyle = '#f0c766'; g.beginPath(); g.arc(cx, cy, 58, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(cx + 22, cy - 8, 50, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
   g.strokeStyle = '#f0c766'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, 72, 0, 7); g.stroke(); };
 // the inlaid gold ring (and a faint inner one) as an emissive decal
@@ -28,17 +25,10 @@ const ringTex = () => cvs(1024, 1024, (g, W) => { g.clearRect(0, 0, W, W); const
   g.strokeStyle = 'rgba(240,190,90,.35)'; g.lineWidth = 6; g.beginPath(); g.arc(c, c, c * .5, 0, 7); g.stroke(); g.beginPath(); g.arc(c, c, c * .2, 0, 7); g.stroke();
   g.lineWidth = 3; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * c * .52, c + Math.sin(a) * c * .52); g.lineTo(c + Math.cos(a) * (c - 30), c + Math.sin(a) * (c - 30)); g.stroke(); } });
 
-export async function build(D) {
+export async function build(D, {paperCrowd=false}={}) {
   const K = kit(D), { S, add, box } = K, R = rng(611);
-  S.fog = new T.Fog(0x241a44, 34, 150); S.background = new T.Color(0x140f2c);
-  D.moonlight({ color: 0xc0c8ff, intensity: 1.9, dir: [.45, 1, .1], ambient: 0x4a3a7a, ambientI: 1.7, sky: 0x8a7ad0, ground: 0x3a2a3a });
-  sky(D, [[0, '#0e0c2a'], [.55, '#2a2060'], [1, '#5a3a7a']], { stars: 260 });
-  moon(D, 26, 46, -120, 30, [255, 244, 228], [255, 210, 170]); D.glow(26, 46, -118, 44, 0xffe0b0);
-  // painted clouds drifting past the moon
-  { const ct = ctex(cvs(512, 256, (g, W, H) => { const Rc = rng(7); for (let i = 0; i < 60; i++) { const x = Rc() * W, y = Rc.r(60, 200), r = Rc.r(20, 60); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,100,170,.55)'); gr.addColorStop(1, 'rgba(60,40,100,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }));
-    const cl = new T.Mesh(new T.PlaneGeometry(320, 80), new T.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false, fog: false })); cl.position.set(0, 52, -130); S.add(cl); D.updaters.push(t => { ct.offset.x = t * .004; }); ct.wrapS = T.RepeatWrapping; }
-
-  const M = { floor: pbr('rock_tile_floor', [9, 9], { color: 0x8a84a0, rough: .5 }), wall: pbr('castle_wall_slates', [14, 1], { color: 0x6a6480 }), stone: pbr('castle_wall_slates', [1, 3], { color: 0x8a8098 }),
+  tournamentDaylight(D);
+  const M = { floor: pbr('rock_tile_floor', [9, 9], { color: 0xc6b8a4, rough: .77 }), wall: pbr('castle_wall_slates', [14, 1], { color: 0x6a6480 }), stone: pbr('castle_wall_slates', [1, 3], { color: 0x8a8098 }),
     plinth: pbr('castle_wall_slates', [1, 1], { color: 0x7a7088 }), bronze: new T.MeshStandardMaterial({ color: 0xb07a3a, metalness: .8, roughness: .35 }), dark: new T.MeshStandardMaterial({ color: 0x1a1424, roughness: .7 }),
     wood: new T.MeshStandardMaterial({ color: 0x2a1a1a, roughness: .7 }), lamp: new T.MeshBasicMaterial({ color: 0xffe8c0 }),
     pen: new T.MeshStandardMaterial({ map: ctex(bannerTex({ field: ['#9a1a24', '#6a0e18'], trim: '#e3b552', sd: 61 })), side: T.DoubleSide, alphaTest: .4 }),
@@ -61,9 +51,9 @@ export async function build(D) {
       const p = new T.Mesh(new T.PlaneGeometry(1.5, 2.9), M.pen); p.position.set(x, 1.85, z); p.lookAt(0, 1.85, cz); S.add(p); } }
 
   // ── the stands: three tiers stepping up and back, packed with a lantern-lit crowd, a lantern rail on each tier ──
-  { const ct = ctex(crowd(false), [14, 1]), cg = ctex(crowd(true), [14, 1]);
+  { const ct = ctex(crowd(false,paperCrowd), [14, 1]), cg = ctex(crowd(true), [14, 1]);
     for (let t = 0; t < 3; t++) { const r0 = RW + 1.5 + t * 7, y0 = 3.4 + t * 5.2;
-      const seats = new T.Mesh(new T.CylinderGeometry(r0 + 6, r0, 5.2, 120, 1, true, Math.PI * .35, Math.PI * 1.3), new T.MeshStandardMaterial({ map: ct, emissiveMap: cg, emissive: 0xffffff, emissiveIntensity: .9, side: T.BackSide, roughness: .9 }));
+      const seats = new T.Mesh(new T.CylinderGeometry(r0 + 6, r0, 5.2, 120, 1, true, Math.PI * .35, Math.PI * 1.3), new T.MeshStandardMaterial({ map: ct, emissiveMap: cg, emissive: 0xffffff, emissiveIntensity: .28, side: T.BackSide, roughness: .9 }));
       seats.position.set(0, y0 + 2.6, cz); S.add(seats);
       const ledge = new T.Mesh(new T.CylinderGeometry(r0 + .4, r0 + .4, .9, 120, 1, true, Math.PI * .35, Math.PI * 1.3), new T.MeshStandardMaterial({ map: M.wall.map, color: 0x5a5470, side: T.BackSide })); ledge.position.set(0, y0 + .45, cz); S.add(ledge);
       for (let k = 0; k < 22; k++) { const a = Math.PI * .62 + (k + .5) / 22 * Math.PI * 1.76, x = Math.cos(a) * (r0 + .2), z = cz + Math.sin(a) * (r0 + .2); if (z > -2) continue;
@@ -75,7 +65,7 @@ export async function build(D) {
   for (const s of [-1, 1]) { const x = s * 27, z = cz - 14;
     box(.6, 26, .6, M.dark, x, 0, z); const g = new T.Group(); g.position.set(x - s * .4, 25, z + .6); g.rotation.y = -s * .5; S.add(g);
     K.add(new T.BoxGeometry(6, 3, .4), M.dark, 0, 0, 0, { to: g }); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) K.add(new T.CircleGeometry(.5, 16), M.lamp, -2.2 + i * 1.47, -.6 + j * 1.2, .22, { to: g, cast: false });
-    D.glow(x - s * .4, 25, z + 1.4, 12, 0xfff0d0); }
+  }
 
   // ── tall stone pillars carrying the huge bracket banners (front left and right, framing the fight) ──
   for (const [x, z] of [[-17, -3], [17, -3], [-24, -14], [24, -14]]) {
@@ -103,7 +93,7 @@ export async function build(D) {
   box(7.3, .17, .89, M.stone, 0, .39, galleryZ + 2.12);
   box(5.9, .18, .72, M.stone, 0, .19, galleryZ + 2.92);
   const gallery = await D.prop(new URL('./img/ring_judges_pavilion.png', import.meta.url).href,
-    0, galleryZ, 6.2, { y: .87, tint: 0xddceca, emissive: 0xa1754e, emissiveI: .67, blob: false, shadow: false });
+    0, galleryZ, 6.2, { y: .87, tint: 0xddceca, emissive: 0xa1754e, emissiveI: .27, blob: false, shadow: false });
   gallery.material.emissiveMap = gallery.material.map;
   // An architectural front is a fixed plane while paper actors remain camera-facing.
   const paperIndex = D.billboards.indexOf(gallery);

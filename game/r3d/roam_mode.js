@@ -1,14 +1,24 @@
 // Free roam in 3D (HD-2D): the Moonlit Bamboo Road as the game's free-roam mode.
 // The game supplies the hero atlas and callbacks (fights, loot, exit); this module owns the 3D world and controls.
+import {slideOnPlaza} from './concourse_collision.js';
 import { bridgeEncounter } from './bridge_route.js';
 import { buildBambooRoam } from './scene_bamboo_roam.js';
 import { Diorama, T } from './diorama.js';
 import * as BAM from './scene_bamboo.js';
+import { extendApproaches } from './route_approaches.js';
+import { dressRoute } from './route_life.js';
+import { makeRoamChest } from './roam_chest.js';
 import { look, walkPath } from './kit.js';
 
 const BASE = new URL('./img/', import.meta.url).href, I = n => BASE + n + '.webp', GAMEIMG = new URL('../img/', import.meta.url).href;
 const CSS = `.roam3d{position:fixed;inset:0;z-index:95;background:#05060d;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:'Barlow Condensed',system-ui,sans-serif;color:#fff}
 .roam3d.away{visibility:hidden}
+.roam3d.calling>:not(canvas,.lineup-dialog){display:none!important}
+.lineup-dialog{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#150e1b77,transparent 25%)}
+.lineup-dialog>div{position:absolute;bottom:3.8%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;box-sizing:border-box;text-align:center;color:#fff1d7;background:linear-gradient(110deg,#39202cf5,#261b26f5);border-block:1px solid #c8a363;box-shadow:0 3px 10px #21131d77;padding:7px clamp(18px,4vw,54px) 10px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.lineup-dialog small{font:700 clamp(10px,1.25vw,15px) 'Barlow Condensed',sans-serif;letter-spacing:.17em;color:#ecc984}
+.lineup-dialog p{font:600 clamp(17px,2.15vw,29px)/1.15 'Barlow Condensed',system-ui,sans-serif;margin:3px 0 0}
+.lineup-dialog button{position:absolute;top:3.5%;right:2.5%;pointer-events:auto}
 .r3-fade{position:absolute;inset:0;background:#05060d;opacity:0;pointer-events:none;transition:opacity .45s;z-index:30}
 .roam3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .r3-hud{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:10px;pointer-events:none}
@@ -82,13 +92,13 @@ const START = { x: -94, z: 1.8 };
 let graceT = 0;
 // the world, west to east: Willow ← Moonlit Bamboo Road → Festival → Neon Ward → Coast
 export const WORLD = ['w_graves', 'w_mill', 'w_village', 'bamboo', 'road', 'festival', 'sakebar', 'nw_street', 'nw_teahouse', 'nw_snack', 'nw_roof', 'nw_express', 'harbor', 'e_dojo', 'e_light', 'e_whale'];
-const ZONE = { w_graves: ['Willow Graves', 'Willow · the old graveyard at the edge of the world'], w_mill: ['Watermill Stream', 'Willow · the mill race'], w_village: ['Willow Village', 'Willow · the river village'],
+const ZONE = { frostbell: ['Frostbell Commons','Winter village · the dyer’s lane'], ring_concourse: ['Tournament Grounds','South concourse · Tournament Ring'], w_graves: ['Willow Graves', 'Willow · the old graveyard at the edge of the world'], w_mill: ['Watermill Stream', 'Willow · the mill race'], w_village: ['Willow Village', 'Willow · the river village'],
   bamboo: ['Moonlit Bamboo Road', 'Walk the long road · cross the stream · climb to the shrine'], road: ['Sunset Road', 'Festival · the lantern road'], festival: ['Festival Avenue', 'Festival · stalls and lanterns'], sakebar: ['Sake Bar Alley', 'Festival · the covered lane'],
   nw_street: ['Neon Ward Street', 'Neon Ward · the crossing'], nw_teahouse: ['Neon Teahouse', 'Neon Ward · the garden room'], nw_snack: ['Snack Bar', 'Neon Ward · a rainy-night snack'], nw_roof: ['Neon Ward Rooftop', 'Neon Ward · above the rain'], nw_express: ['Neon Expressway', 'Neon Ward · the elevated highway'],
   harbor: ['Pirate Harbor', 'Coast · the wharf'], e_dojo: ['Cliffside Dojo', 'Coast · the training deck'], e_light: ['Lighthouse Point', 'Coast · under the beam'], e_whale: ['Whalebone Shore', 'Coast · the end of the line'] };
 // the regions you can start a roam in (each begins at its west end and runs east into the next)
 export const REGIONS = [['w_graves', 'Willow', 'Graves · watermill · river village'], ['bamboo', 'Moonlit Bamboo Road', 'The long road, the stream, the shrine'], ['road', 'Festival', 'Sunset road · festival avenue · sake bar alley'],
-  ['nw_street', 'Neon Ward', 'Street · teahouse · snack bar · rooftop · expressway'], ['harbor', 'Coast', 'Harbor · cliff dojo · lighthouse · whalebone shore']];
+  ['nw_street', 'Neon Ward', 'Street · teahouse · snack bar · rooftop · expressway'], ['harbor', 'Coast', 'Harbor · cliff dojo · lighthouse · whalebone shore'], ['frostbell','Frostbell Commons','Winter village · the dyer’s lane']];
 const BOSSZ = { w_graves: 1, sakebar: 1, nw_express: 1, e_whale: 1 }, FILE = {};
 
 export async function createRoam(host, cfg) {
@@ -109,6 +119,7 @@ export async function createRoam(host, cfg) {
   const small = Math.min(innerWidth, innerHeight) < 520;
   // ── the world: one long chain of areas, west to east, with the bamboo road in the middle; walking off either end of an
   // area loads the next one (a short fade), and every area remembers its beaten foes and opened chests for the visit
+  let stations = [], walls = [], padUntil = 0, lineupActive=false;
   let FOES = [], ITEMS = [], NPCS = [], npcHome = null, PATHS_Z = BAM.PATHS, zone = 'bamboo', hero = null, fill = null, EX = [], entry = { x: START.x, z: START.z };
   const nearest = (x, z) => BAM.nearest(x, z, PATHS_Z);
   const MEM = {}, A = (n, x, z, h, o) => D.prop(I(n), x, z, h, o);
@@ -148,7 +159,20 @@ export async function createRoam(host, cfg) {
     if (BOSSZ[name]) { const c = P.reduce((a, b) => Math.abs(b.x) < Math.abs(a.x) ? b : a); F.push({ id: pool.pop() || 'tengu', src: 'battle', x: c.x + 1.5, z: c.z, y: c.y, h: 3, stage: name, boss: 1 });
       IT.push({ img: 'rp_rchest', kind: 'rchest', label: 'Open the guardian\'s hoard', h: .85, x: c.x + 4, z: c.z + .9, y: c.y, lock: F[F.length - 1].id }); }
     const lp = P.filter(p => p.x - P[0].x > 2.5 && P[P.length - 1].x - p.x > 2.5);
-    for (let i = 0; i < 3 && lp.length; i++) { const p = pick(lp), [img, kind, label, h] = LOOTS[(Math.random() * LOOTS.length) | 0]; IT.push({ img, kind, label, h, x: p.x + (Math.random() - .5), z: p.z + (Math.random() < .5 ? -.7 : .7), y: p.y }); }
+    for (let i = 0; name !== 'w_graves' && i < 3 && lp.length; i++) { const p = pick(lp), [img, kind, label, h] = LOOTS[(Math.random() * LOOTS.length) | 0]; IT.push({ img, kind, label, h, x: p.x + (Math.random() - .5), z: p.z + (Math.random() < .5 ? -.7 : .7), y: p.y }); }
+    if (name === 'w_graves') {
+      const hoard = IT.find(item => item.kind === 'rchest');
+      const placements = [
+        [-17.5, -.42, ...LOOTS[0]], // beside the western retaining wall
+        [-6, 1.52, ...LOOTS[5]],    // beside the court's near shoulder
+        [17.5, -.48, ...LOOTS[1]],  // on the mill-side stone verge
+      ];
+      Object.assign(hoard, { x: 4.6, z: -.65, yaw: .12 });
+      return { FOES: F, ITEMS: [hoard, ...placements.map(([x, z, img, kind, label, h]) => {
+        const p = P.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
+        return { img, kind, label, h, x: p.x, z, y: p.y };
+      })] };
+    }
     return { FOES: F, ITEMS: IT };
   }
   function signpost(x, z, y, text, dir) {
@@ -164,7 +188,22 @@ export async function createRoam(host, cfg) {
     post.amt.value = name === 'bamboo' ? .38 : 1;
     post.band.value = name === 'bamboo' ? .37 : .2;
     post.vig.value = name === 'bamboo' ? .22 : .42;
-    if (name === 'bamboo') {
+    stations = []; walls = [];
+    if (name === 'ring_concourse') {
+      const venue = await import('./ring_concourse.js');
+      ({stations,walls}=await venue.buildConcourse(D,cfg.grounds));
+      PATHS_Z = venue.paths; entry = venue.entry; EX = [];
+      MEM[name] = {FOES:[],ITEMS:[]};
+    } else if (name === 'frostbell') {
+      const village = await import('./frostbell_village.js');
+      await village.buildCommons(D);
+      PATHS_Z = village.paths; entry = {x:0,z:2};
+      EX = [-1,1].map(dir=>{
+        const end=dir<0?PATHS_Z[0][0]:PATHS_Z[0].at(-1);
+        return {x:end.x,z:end.z,y:end.y,dir,leave:true};
+      });
+      MEM[name] = {FOES:[],ITEMS:[]};
+    } else if (name === 'bamboo') {
       await buildBambooRoam(D); D.renderer.toneMappingExposure = 1.27; D.setFX({}); try { D.envLight(); } catch (_) {}
       PATHS_Z = BAM.PATHS;
       if (!MEM.bamboo) MEM.bamboo = { FOES: bambooFoes(), ITEMS: B_ITEMS.map(i => Object.assign({}, i, { done: false })) };
@@ -180,17 +219,23 @@ export async function createRoam(host, cfg) {
       if (!MEM[name]) MEM[name] = zoneSpawn(name, P);
     }
     if (!npcHome) npcHome = name;
-    if (name === npcHome && !MEM[name].NPCS) {
+    if (!cfg.grounds && name === npcHome && !MEM[name].NPCS) {
       const P = PATHS_Z[0], pts = name === 'bamboo' ? [-87, 6, 41].map(x => { const n = nearest(x, .2); return { x: n.px, z: n.pz - .5, y: n.y }; })
         : [.32, .58, .8].map(u => { const q = P[Math.min(P.length - 1, Math.round(u * (P.length - 1)))]; return { x: q.x, z: q.z - .5, y: q.y }; });
       MEM[name].NPCS = (cfg.npcs || []).slice(0, 3).map((n, i) => Object.assign({ used: false }, n, pts[i]));
     }
     NPCS = MEM[name].NPCS || [];
+    extendApproaches(D.scene, name, PATHS_Z[0]);
+    await dressRoute(D, name, PATHS_Z[0]);
     FOES = MEM[name].FOES; ITEMS = MEM[name].ITEMS; try { cfg.music && cfg.music(name); } catch (_) {}
     if (cfg.single) EX.forEach(ex => { ex.leave = 1; });   // a single zone (a bracket run's free-roam stop): both ends lead back out
-    for (const ex of EX) signpost(ex.x - ex.dir * .2, ex.z - 1.1, ex.y, ex.leave ? (cfg.leaveLabel || 'Back to the road') : (ZONE[ex.to] || [ex.to])[0], ex.dir);
+    for (const ex of EX) signpost(ex.x - ex.dir * .2, ex.z - 1.1, ex.y, name==='frostbell' ? 'Leave the village' : ex.leave ? (cfg.leaveLabel || 'Back to the road') : (ZONE[ex.to] || [ex.to])[0], ex.dir);
     fill = new T.PointLight(0xffe2c0, 9, 7, 1.4); D.scene.add(fill);
-    for (const it of ITEMS) { it.mesh = await A(it.img, it.x, it.z, it.h, { y: it.y || 0 }); if (it.done) { if (it.kind === 'chest' || it.kind === 'rchest') { it.mesh.material = it.mesh.material.clone(); it.mesh.material.color.set(0x8a8a8a); } else it.mesh.visible = false; } }
+    for (const it of ITEMS) {
+      it.chest = it.kind === 'chest' || it.kind === 'rchest' ? makeRoamChest(D, it) : null;
+      it.mesh = it.chest ? it.chest.mesh : await A(it.img, it.x, it.z, it.h, { y: it.y || 0 });
+      if (it.done && !it.chest) it.mesh.visible = false;
+    }
     for (const n of NPCS) { n.mesh = await D.prop(n.url, n.x, n.z, n.h || 1.75, { y: n.y || 0, flip: 1, blob: false }); n.blob = D.blob(n.x, n.z, .6, n.y || 0); if (n.used) { n.mesh.material = n.mesh.material.clone(); n.mesh.material.color.set(0x8a8a8a); } }
     for (const f of FOES) {
       if (f.beaten) continue;
@@ -198,7 +243,7 @@ export async function createRoam(host, cfg) {
       let url = f.src ? (cfg.foeArt ? await cfg.foeArt(f.id) : GAMEIMG + 'foe_' + f.id + '.webp') : I('foe_' + f.id); if (!f.src && cfg.paper) url = await cfg.paper(url);   // roam-only foes get the paper outline too
       f.mesh = await D.prop(url, f.x, f.z, f.h, { y: f.y || 0, flip: 1, blob: false }); f.base = f.mesh.scale.y; f.blob = D.blob(f.x, f.z, f.boss ? 1 : .7, f.y || 0);
     }
-    hero = D.actor(cfg.atlas, cfg.frames, idleH / 1.75, { fps: 10, glide: cfg.glide });
+    hero = D.actor(cfg.atlas, cfg.frames, idleH / (cfg.grounds ? cfg.grounds.ringHeight(cfg.grounds.heroId) : 1.75), { fps: 10, glide: cfg.glide, blob: !cfg.grounds });
     pos.set(entry.x, 0, entry.z); { const n = nearest(pos.x, pos.z); pos.y = n.y; } vel.set(0, 0); graceT = 2.5; first = true;
     $('.r3-zone b').textContent = meta[0].toUpperCase(); $('.r3-zone i').textContent = meta[1]; $('.r3-zone').style.opacity = 1; clearTimeout(zT); zT = setTimeout(() => { { const z = $('.r3-zone'); if (z) z.style.opacity = 0; } }, 3200);
   }
@@ -209,7 +254,7 @@ export async function createRoam(host, cfg) {
     D.paused = true; try { await loadZone(to, from); } catch (e) { console.warn('roam zone', to, e); }
     if (gone) return; D.paused = paused; hud(); fd.style.opacity = 0; busy = false;
   }
-  await loadZone(WORLD.includes(cfg.start) ? cfg.start : 'bamboo', 'west');   // cfg.start: which area the roam begins in
+  await loadZone(cfg.grounds ? 'ring_concourse' : (cfg.start==='frostbell' || WORLD.includes(cfg.start)) ? cfg.start : 'bamboo', 'west');   // cfg.start: which area the roam begins in
 
   // ── HUD ──
   $('.r3-hud b').textContent = cfg.name.toUpperCase();
@@ -249,10 +294,36 @@ export async function createRoam(host, cfg) {
   function nearestFoe(r) { let best = null, bd = r; for (const f of FOES) { if (f.beaten || Math.abs((f.y || 0) - pos.y) > 1.2) continue; const d = Math.hypot(f.x - pos.x, f.z - pos.z); if (d < bd) { bd = d; best = f; } } return best; }
   function strike() {
     if (busy || paused || atkT > 0) return; atkT = .38; hero.set(cfg.frames.jab ? 'jab' : 'idle'); cfg.sfx && cfg.sfx('swing');
+    if (cfg.grounds && padUntil>performance.now() && stations.some(s=>s.id==='rail' && Math.hypot(pos.x-s.x,pos.z-s.z)<2.8)) {
+      const landed=D.time%3.6<.7; banner(landed?'Clean timing':'Wait for the extension',landed?'Your rival leaves the pad open.':'Watch their lead shoulder.',850);
+      if(landed) padUntil=0;
+    }
     const f = nearestFoe(2.4); if (f && Math.sign(f.x - pos.x || face) === face) { engage(f, 'ambush'); return; }
     for (const it of ITEMS) if (!it.done && it.kind === 'pot' && Math.hypot(it.x - pos.x, it.z - pos.z) < 1.9) use(it);
   }
-  function act() { if (busy || paused || !near) return; if (near.foe) { engage(near, 'ambush'); return; } if (near.npc) { chat(near); return; } use(near); }
+  async function visitStation(id) {
+    busy=true; for(const k in keys) keys[k]=0; jv={x:0,y:0};
+    try {
+      const result=await cfg.grounds.visit(id);
+      if(gone) return;
+      if(result==='fight'){
+        lineupActive=true;host.classList.add('away');D.paused=true;
+        try{
+          if(!await cfg.grounds.prepareLineup())return;
+          const {presentLineup}=await import('./tournament_lineup.js');
+          hero.root.removeFromParent();clearWorld();D.scene.add(hero.root);
+          D.updaters.push((time,dt)=>{hero.t+=dt;hero.draw();});
+          await presentLineup(D,host,hero,cfg.grounds);
+        }catch(error){console.warn('Tournament roll call',error);}finally{
+          host.classList.remove('away');lineupActive=false;
+          destroy();cfg.exit('fight');
+        }
+        return;
+      }
+      if(result==='pad'){padUntil=performance.now()+9000;banner('Practice pad',touch?'Tap STRIKE on the next extension':'Strike with J on the next extension',1250);}
+    } finally {if(!gone){busy=false;hud();}}
+  }
+  function act() { if (busy || paused || !near) return; if(near.station){visitStation(near.id);return;} if (near.foe) { engage(near, 'ambush'); return; } if (near.npc) { chat(near); return; } use(near); }
   async function chat(n) {
     busy = true; for (const k in keys) keys[k] = 0; jv = { x: 0, y: 0 }; face = Math.sign(n.x - pos.x) || face; $('.r3-prompt').style.display = 'none';
     let r = null; try { r = await cfg.npcTalk(n.id); } catch (e) { console.warn('roam npc', e); }
@@ -261,10 +332,11 @@ export async function createRoam(host, cfg) {
     hud(); busy = false;
   }
   function use(it) {
+    if (it.done) return;
     if (it.kind === 'rchest' && FOES.some(f => f.id === it.lock && !f.beaten)) { banner('Sealed', it.lock === 'nue' ? 'Beat the shrine guardian first' : it.lock === 'gasha' ? 'Beat the Gashadokuro first' : 'Beat this area\'s guardian first'); return; }
     it.done = true; const at = it.mesh.position.clone().add(new T.Vector3(0, it.h + .3, 0));
     const r = cfg.loot(it.kind) || {}; if (r.text) pop(r.text, at, r.col);
-    if (it.kind === 'chest' || it.kind === 'rchest') { it.mesh.material = it.mesh.material.clone(); it.mesh.material.color.set(0x8a8a8a); } else it.mesh.visible = false;
+    if (it.chest) it.chest.open(); else it.mesh.visible = false;
     hud();
   }
   async function engage(f, how) {
@@ -285,10 +357,12 @@ export async function createRoam(host, cfg) {
 
   // ── loop ──
   const camOff = small ? new T.Vector3(0, 6.2, 11) : new T.Vector3(0, 7.6, 13.5);
+  const gateCam=new T.Vector3(0,small?6.1:6.05,small?20:21.2);
+  const commonsCam=new T.Vector3(0,small?6.7:6.2,small?13:15);
   const bambooCam = small ? new T.Vector3(0, 4.7, 11) : new T.Vector3(0, 5.25, 13.5);
   const camPos = new T.Vector3(), lookAt = new T.Vector3();
   D.frame((dt, t) => {
-    if (gone) return;
+    if (gone || lineupActive) return;
     let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + jv.x;
     let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + jv.y;
     if (busy) ix = iz = 0;
@@ -296,6 +370,9 @@ export async function createRoam(host, cfg) {
     const sp = 5.2; vel.x += (ix * sp - vel.x) * Math.min(1, dt * 12); vel.y += (iz * sp - vel.y) * Math.min(1, dt * 12);
     let nx = pos.x + vel.x * dt, nz = pos.z + vel.y * dt; let n = nearest(nx, nz);
     if (n.over > 0) { const k = n.w / n.d; nx = n.px + (nx - n.px) * k; nz = n.pz + (nz - n.pz) * k; n = nearest(nx, nz); }
+    if(walls.length && (nx!==pos.x || nz!==pos.z)){
+      [nx,nz]=slideOnPlaza(pos.x,pos.z,nx,nz,walls,(x,z)=>nearest(x,z).over<=.002);
+    }
     pos.x = nx; pos.z = nz; pos.y += (n.y - pos.y) * Math.min(1, dt * 14);
     // walking off the end of the area: on to the next one
     if (!busy && !paused) for (const ex of EX) if ((ex.dir < 0 && ix < -.3 && pos.x <= ex.x + .3) || (ex.dir > 0 && ix > .3 && pos.x >= ex.x - .3)) { if (ex.leave) leave(); else travel(ex.to, ex.dir > 0 ? 'west' : 'east'); break; }
@@ -304,9 +381,9 @@ export async function createRoam(host, cfg) {
     atkT = Math.max(0, atkT - dt);
     const moving = Math.hypot(vel.x, vel.y) > .6; if (atkT <= 0) hero.set(moving ? 'run' : 'idle');
     if (Math.abs(vel.x) > .3) face = vel.x > 0 ? 1 : -1; hero.face = face; hero.fps = atkT > 0 ? 8 : moving ? 6 + Math.hypot(vel.x, vel.y) * 1.2 : 2;
-    const tgt = new T.Vector3(pos.x + vel.x * .35, pos.y, pos.z + vel.y * .2), want = tgt.clone().add(zone==='bamboo'?bambooCam:camOff);
+    const tgt = new T.Vector3(pos.x + vel.x * .35, pos.y, pos.z + vel.y * .2), want = tgt.clone().add(cfg.grounds?gateCam:zone==='frostbell'?commonsCam:zone==='bamboo'?bambooCam:camOff);
     if (first) { camPos.copy(want); lookAt.copy(tgt); first = false; }
-    camPos.lerp(want, Math.min(1, dt * 3.2)); lookAt.lerp(tgt.clone().add(new T.Vector3(0, zone==='bamboo'?1.55:1.1, -1.4)), Math.min(1, dt * 4));
+    camPos.lerp(want, Math.min(1, dt * 3.2)); lookAt.lerp(tgt.clone().add(new T.Vector3(0, cfg.grounds?3.45:zone==='frostbell'?2.15:zone==='bamboo'?1.55:1.1, -1.4)), Math.min(1, dt * 4));
     D.camera.position.copy(camPos); D.camera.lookAt(lookAt); D.focus = pos; D.followShadow(pos); D.fadeFor(pos);
     D.post.uniforms.flash.value = Math.max(0, D.post.uniforms.flash.value - dt * 1.8);
     // foes: idle breath → notice (!) → close in; touching you = Ambushed
@@ -328,6 +405,10 @@ export async function createRoam(host, cfg) {
     for (const f of FOES) if (f.st === 'alert' && !f.beaten && !busy) { const v = f.mesh.position.clone().add(new T.Vector3(0, f.h + .25, 0)).project(D.camera); const b = document.createElement('div'); b.className = 'r3-bang'; b.textContent = '!'; b.style.left = (v.x * .5 + .5) * host.clientWidth + 'px'; b.style.top = (-v.y * .5 + .5) * host.clientHeight + 'px'; host.appendChild(b); }
     // prompts
     near = null; let best = 1.9;
+    for (const spot of stations) {
+      const d=Math.hypot(spot.x-pos.x,spot.z-pos.z);
+      if(d<best){best=d;near=spot;}
+    }
     for (const it of ITEMS) { if (it.done) continue; const d = Math.hypot(it.x - pos.x, it.z - pos.z); if (d < best && Math.abs((it.y || 0) - pos.y) < 1) { best = d; near = it; } }
     for (const n of NPCS) { if (n.used) continue; const d = Math.hypot(n.x - pos.x, n.z - pos.z); if (d < Math.max(best, 2.2) && Math.abs((n.y || 0) - pos.y) < 1) { best = d; near = n; } }
     // NPCs breathe and face you

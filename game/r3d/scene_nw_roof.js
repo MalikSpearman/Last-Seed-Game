@@ -19,7 +19,7 @@ export async function build(D) {
     amber: new T.MeshStandardMaterial({ color: 0xffd080, emissive: 0xffa030, emissiveIntensity: 2.2 }), lanR: new T.MeshStandardMaterial({ color: 0xff6040, emissive: 0xff3018, emissiveIntensity: 1.6 }), pot: new T.MeshStandardMaterial({ color: 0x8a4a2a, roughness: .8 }),
     cloth: [0xf0e0e8, 0xff80b0, 0xa0c0ff, 0xffffff].map(c => new T.MeshStandardMaterial({ color: c, side: T.DoubleSide, roughness: .9 })), gate: new T.MeshStandardMaterial({ color: 0xd03040, emissive: 0x801020, emissiveIntensity: .8 }) };
   // ── the roof deck, parapet with pipes and amber markers ──
-  box(34, 1, 10, M.roof, 0, -1, 1);
+  box(34, 1, 10, M.roof, 0, -1, 1).name = 'route-surface';
   box(34, 1, .5, M.conc, 0, 0, -3.6); for (const y of [.3, .65]) add(new T.CylinderGeometry(.1, .1, 34, 10), M.pipe, 0, y, -3.2, { rz: Math.PI / 2 });
   for (let x = -12; x <= 12; x += 6) { box(.7, .18, .1, M.amber, x, .2, -3.3, { cast: false }); D.glow(x, .3, -3.1, 1, 0xffa030); }
   box(1.4, .06, .8, M.metal, 6, 0, 3.6, { cast: false });

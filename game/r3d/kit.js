@@ -596,7 +596,7 @@ export function breakers(D, R, spots, { y = -.6 } = {}) {   // white spray burst
 }
 // a wet wooden deck the fight stands on, with its posts, front rope and stone lanterns at the back corners
 export function deck(D, K, R, { w = 30, d = 9, z = 1.2, mat, post, stone, lanterns = true, rope = true } = {}) {
-  K.box(w, .4, d, mat, 0, -.4, z); for (let x = -w / 2 + 1; x <= w / 2 - 1; x += 2.6) for (const zz of [z - d / 2 + .3, z + d / 2 - .3]) K.box(.5, 1.6, .5, post, x, -1.8, zz);
+  K.box(w, .4, d, mat, 0, -.4, z).name = 'route-surface'; for (let x = -w / 2 + 1; x <= w / 2 - 1; x += 2.6) for (const zz of [z - d / 2 + .3, z + d / 2 - .3]) K.box(.5, 1.6, .5, post, x, -1.8, zz);
   if (lanterns) { stoneLantern(D, K, -w / 2 + 2.6, z - d / 2 + .6, 1.4, { mat: stone }); stoneLantern(D, K, w / 2 - 2.6, z - d / 2 + .6, 1.4, { mat: stone }); }
   if (rope) for (const s of [-1, 1]) { const x = s * (w / 2 - 1.2); K.box(.6, 1.1, .6, post, x, 0, z + d / 2 - .8); for (let k = 0; k < 3; k++) K.add(new T.TorusGeometry(.42 - k * .08, .07, 5, 14), new T.MeshStandardMaterial({ color: 0xb89a60 }), x, .9 + k * .08, z + d / 2 - .8, { rx: Math.PI / 2 }); }
 }

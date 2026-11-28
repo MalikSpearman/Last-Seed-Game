@@ -17,7 +17,7 @@ export async function build(D) {
     roof: pbr('roof_tiles_14', [3, 3], { color: 0x8a80a0 }), red: new T.MeshStandardMaterial({ color: 0xb02030, roughness: .7, side: T.DoubleSide }), fish: new T.MeshStandardMaterial({ color: 0xc0c0d0, metalness: .6, roughness: .3 }),
     lily: new T.MeshStandardMaterial({ color: 0xff2a30, emissive: 0xa00a14, emissiveIntensity: .6 }), lamp: new T.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffc060, emissiveIntensity: 3 }) };
   // ── the ledge: a slab of cracked stone, raised over the rocks ──
-  box(30, 1.6, 10, M.floor, 0, -1.6, 1.4); for (let i = 0; i < 12; i++) { const r = add(new T.DodecahedronGeometry(R.r(1, 2.2), 1), M.rock, R.r(-15, 15), -1.2, R.r(-3.6, -5), { ry: R() * 6 }); r.scale.y = .6; }
+  box(30, 1.6, 10, M.floor, 0, -1.6, 1.4).name = 'route-surface'; for (let i = 0; i < 12; i++) { const r = add(new T.DodecahedronGeometry(R.r(1, 2.2), 1), M.rock, R.r(-15, 15), -1.2, R.r(-3.6, -5), { ry: R() * 6 }); r.scale.y = .6; }
   stoneLantern(D, K, -12.6, -2.8, 1.4, { mat: M.stone }); stoneLantern(D, K, 12.8, -2.6, 1.4, { mat: M.stone });
   sea(D, R, { z: -70, shore: -8, foam: 6 });
   lookoutSteps(D, K);
