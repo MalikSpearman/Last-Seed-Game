@@ -5798,13 +5798,16 @@ async function visitTournamentGrounds(runAtEntry, rival, station) {
   }
 }
 
-async function free3d(opts){ opts=opts||{}; if(document.querySelector('.roam3d,.roam')) return null;
+function roamStale(){   /* a roam left in the page by a run that has since ended (a quit or a new run mid-zone) no longer blocks a new one: it is torn down; a live roam of this run still does */
+  for(const el of document.querySelectorAll('.roam3d,.roam')){ if(el.__run&&el.__run===run&&run) return true; try{ el.__rm&&el.__rm.destroy(); }catch(_){ } el.remove(); }
+  app.classList.remove('dim'); return false; }
+async function free3d(opts){ opts=opts||{}; if(roamStale()) return null;
   try{ document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); }catch(e){}
   const INRUN=!!(opts.inRun&&run), ST=opts.stage||0, LOOT=[]; let RES=null; const PR=INRUN?new Promise(r=>RES=r):null;
   const RH=INRUN?HERO:(opts.hero&&(opts.hero==='kaede'||(ROAM_HEROES[opts.hero]&&FIGHTERS[opts.hero]&&FIGHTERS[opts.hero].deck)))?opts.hero:'kaede';
   let AT=RH==='kaede'?ROAM_ATLAS:ROAM_HEROES[RH]; if(!AT&&INRUN) AT=await roamSoloAtlas(RH); if(!AT){ if(opts.grounds){toast("Fighter art unavailable.");return;} if(INRUN) return freeRoam(opts); AT=ROAM_ATLAS; }
   if(!INRUN){ HERO=RH; { const k=FIGHTERS[RH], HH=HEROES[RH]||{hp:70}; run={n:store.runs+1,hero:RH,hp:HH.hp,maxHp:HH.hp,deck:(k.deck||FIGHTERS.kaede.deck).slice(),mentor:mentorOptions()[0],inn:[RH],stage:0,ghostDef:null,hype:0,fatigue:0,mon:10,conds:[],coach:null,bond:null,quests:[],perks:{guard:0,spirit:0,energy:0},intel:{},stats:{t0:Date.now(),dmg:0,taken:0,big:0,combo:0,ctr:0,pctr:0,fights:0,won:0,turns:0},spirit:0,quick:true,tut:false,roam:true,br:{slots:[],w:{}}}; } }
-  const me=run, wrap=h('div'); document.body.appendChild(wrap); app.classList.add('dim');
+  const me=run, wrap=h('div'); wrap.__run=me; document.body.appendChild(wrap); app.classList.add('dim');
   roamMusic(opts.start);
   let M; try{ M=await import('./r3d/roam_mode.js'); }catch(e){ console.warn('roam3d',e); wrap.remove(); app.classList.remove('dim'); if(opts.grounds){toast('The grounds could not load.');return;} toast('3D free roam could not load. Opening the 2.5D road.'); return freeRoam(opts); }
   const done=(result)=>{ try{ Snd.amb(null); }catch(e){} wrap.remove(); app.classList.remove('dim'); if(INRUN){ RES(opts.grounds?result:(LOOT.length?LOOT.join(' · '):'You walk back to the road empty-handed.')); return; } if(run===me) run=null; title(); };
@@ -5863,7 +5866,7 @@ async function free3d(opts){ opts=opts||{}; if(document.querySelector('.roam3d,.
         warmVoices:()=>Snd.need('ann'),stopVoice:()=>Snd.stopVoice(),
         visit:station=>visitTournamentGrounds(me,rival,station)};
     }
-    await M.createRoam(wrap,{ grounds,start:opts.start, single:INRUN, npcs, npcTalk, exitLabel:opts.grounds?'Back to bracket':INRUN?'Leave the zone':null, maxFoes:INRUN?3:null, music:roamMusic, foePool:(INRUN&&ROAM_POOL[opts.map])||ROAM_POOL.bamboo, paper:paperOn()?ppURL:null, ...(await ppAtlas(AT.url||('img/'+AT.file),AT.full).then(r=>({atlas:r.url,frames:r.frames,idleH:r.idleH}))), glide:RH==='ito'?{run:{lift:.42,bob:.07,lean:.2,sway:.05}}:null, name:FIGHTERS[RH].name, ava:await packArt(`img/p_${RH}.webp`), foeArt,
+    wrap.__rm=await M.createRoam(wrap,{ grounds,start:opts.start, single:INRUN, npcs, npcTalk, exitLabel:opts.grounds?'Back to bracket':INRUN?'Leave the zone':null, maxFoes:INRUN?3:null, music:roamMusic, foePool:(INRUN&&ROAM_POOL[opts.map])||ROAM_POOL.bamboo, paper:paperOn()?ppURL:null, ...(await ppAtlas(AT.url||('img/'+AT.file),AT.full).then(r=>({atlas:r.url,frames:r.frames,idleH:r.idleH}))), glide:RH==='ito'?{run:{lift:.42,bob:.07,lean:.2,sway:.05}}:null, name:FIGHTERS[RH].name, ava:await packArt(`img/p_${RH}.webp`), foeArt,
     stats:()=>({hp:Math.max(0,run.hp),max:run.maxHp,mon:run.mon||0}),
     sfx:k=>{ try{ Snd.sfx(k==='alert'?'vs':k==='swing'?'whoosh':k); }catch(e){} },
     settings:()=>{ try{ openSettings(); }catch(e){} },
@@ -5898,8 +5901,8 @@ function freeRoam(opts){ opts=opts||{}; let RES=null; const PR=new Promise(r=>RE
   let style=(()=>{ try{ return localStorage.getItem('ls_roam_style')||'full'; }catch(e){ return 'full'; } })();
   // a throwaway run so the card battles have HP, a deck and a mentor to work with
   if(!INRUN){  HERO=RH; { const k=FIGHTERS[RH], HH=HEROES[RH]||{hp:70}; run={n:store.runs+1,hero:RH,hp:HH.hp,maxHp:HH.hp,deck:(k.deck||FIGHTERS.kaede.deck).slice(),mentor:mentorOptions()[0],inn:[RH],stage:0,ghostDef:null,hype:0,fatigue:0,mon:10,conds:[],coach:null,bond:null,quests:[],perks:{guard:0,spirit:0,energy:0},intel:{},stats:{t0:Date.now(),dmg:0,taken:0,big:0,combo:0,ctr:0,pctr:0,fights:0,won:0,turns:0},spirit:0,quick:true,tut:false,roam:true,br:{slots:[],w:{}}}; } }
-  const me=run;
-  const wrap=h('div','roam'); wrap.innerHTML=`<canvas></canvas>
+  roamStale(); const me=run;
+  const wrap=h('div','roam'); wrap.__run=me; wrap.innerHTML=`<canvas></canvas>
     <div class="rm-hud"><i class="rm-ava" style="background-image:url(img/p_${HERO}.webp)"></i><div class="rm-bars"><b>${FIGHTERS[HERO].name.toUpperCase()}</b><div class="rm-hp"><u></u><em></em></div><span class="rm-mon"></span></div></div>
     <div class="rm-stage"><b>${R0.name}</b><small>${INRUN?'Free-roam zone · rare loot':'Free roam · 2.5D test'}</small></div>
     <button class="rm-pause" aria-label="Pause">❚❚</button>
@@ -7241,6 +7244,7 @@ function bracket(first,popKeys){ app.classList.add('dim'); RS_where='bracket'; R
     if(k==='grounds' && !a.disabled){
       a.disabled=true; const current=run, scheduledStage=run.stage;
       free3d({inRun:true,grounds:true,start:'ring_concourse'}).then(result=>{
+        if(result===null) toast('Finish the walk you are on first.');
         if(run!==current||current.stage!==scheduledStage) return;
         if(result==='fight'){onFit=null; fight(null,true);} else if(s.isConnected) bracket(false);
       }).finally(()=>{a.disabled=false;});

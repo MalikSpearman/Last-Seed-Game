@@ -1,5 +1,13 @@
 [
  {
+  "version": "0.3.106",
+  "date": "Nov 28, 2026",
+  "title": "Walk the grounds loads again",
+  "items": [
+   "Fixed Walk the grounds doing nothing: a 3D walk left behind by an earlier run (quit or restarted mid-zone) blocked the Tournament Grounds from opening. Leftover walks are now cleaned up."
+  ]
+ },
+ {
   "version": "0.3.105",
   "date": "Nov 28, 2026",
   "title": "Tournament grounds and the walking world",
