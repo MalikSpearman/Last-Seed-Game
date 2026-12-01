@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.3.108",
+  "date": "Dec 1, 2026",
+  "title": "Mountain Cleaver",
+  "items": [
+   "Rasetsu's Mountain Cleaver has its own animation. She dashes in and drops her scabbard. The arena darkens while a glint runs up her raised odachi. Then she brings it down in one huge crimson slash that splits the rival's guard. The ground tears open, and crimson light and broken stone burst up out of the fissure.",
+   "Damage and balance are unchanged."
+  ]
+ },
+ {
   "version": "0.3.107",
   "date": "Dec 1, 2026",
   "title": "Rasetsu redrawn",

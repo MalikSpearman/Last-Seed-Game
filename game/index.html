@@ -6873,7 +6873,7 @@ function ppFrame(im,x,y,w,h){ let m=PPC.get(im); if(!m){ m=new Map(); PPC.set(im
   for(let a=0;a<16;a++){ const t=a/16*Math.PI*2; g.drawImage(wh,o+Math.cos(t)*r,o+Math.sin(t)*r); }
   g.drawImage(s,o,o); c._o=o; if(m.size>300) m.clear(); m.set(key,c); return c; }
 /* battle idle loops: fighters with new-style breathing frames swap their paper battle sprite through them (paper mode only) */
-const IDLE_ANIM={rasetsu:{seq:[0,1,2,3,4,3,2,1],ms:[380,220,220,220,380,220,220,220],n:5,f:i=>'img/pp_ras_i'+i+'.webp',sheets:['img/ras_cc2.webp','img/ras_rh.webp']}};
+const IDLE_ANIM={rasetsu:{seq:[0,1,2,3,4,3,2,1],ms:[380,220,220,220,380,220,220,220],n:5,f:i=>'img/pp_ras_i'+i+'.webp',sheets:['img/ras_cc11.webp','img/ras_rh.webp']}};
 (function(){ const pre={}; const own=(id,src)=>src.endsWith('pp_'+id+'.webp')||/pp_ras_i\d\.webp$/.test(src);
   function tick(){ try{ if(paperOn()) document.querySelectorAll('.fighter .spr img').forEach(im=>{ const src=im.getAttribute('src')||''; let id=im.dataset.ia;
       if(id&&!own(id,src)){ delete im.dataset.ia; return; }
@@ -10216,14 +10216,15 @@ function battle(opp,stage,custom,throughGate=false){ return new Promise(resolve=
   const G_FIX={maya:{a:1.25,h:.98,c:.91}}, G_H8={hit:1,hit_h:1,launch:1,air:1}, G_C9={hand:1,phys_w:1,phys:1,spirit:1,tech:1};
   function gFix(id,n){ const f=G_FIX[id]; if(!f) return 1; return G_H8[n]?f.h:G_C9[n]?f.c:f.a; }
   const POSE_HD={};   /* Odachi Sweep frames not approved yet */
-  const POSE_HD2={rasetsu:{"file":"ras_cc2.webp","unit":{"full":300},"h":{"full":906},"full":{"idle":[[783,0,590,906,315.8,902.2]],"ci0":[[1377,0,590,906,315.8,902.2]],"ci1":[[1971,0,592,906,323.2,902.2]],"ci2":[[2567,0,600,906,332.2,902.2]],"ci3":[[3171,0,588,906,324.8,902.2]],"ci4":[[0,1355,599,906,330.8,902.2]],"cc_g":[[0,4510,877,634,515.0,612.0]],"cc_w":[[0,2265,1101,777,706.8,752.2]],"cc_s":[[1105,2265,1072,757,429.8,752.5,1032.0,576.2]],"dsh0":[[881,4510,1026,621,735.5,619.5]],"dsh1":[[2427,3783,1044,661,730.5,657.5]],"dsh2":[[0,3046,1089,733,635.5,730.8]],"dso0":[[0,3783,1152,723,576.5,702.0]],"dso1":[[1093,3046,1108,727,651.8,721.8]],"os_w":[[2205,3046,943,727,629.0,724.0]],"os_s":[[1156,3783,1267,718,563.5,715.0]],"iai_w":[[2181,2265,1032,756,672.0,753.0]],"hsr_s":[[0,0,779,1351,444.5,1348.0]],"sg":[[2770,1355,1296,801,555.5,798.0]],"rt_s":[[1452,1355,1314,808,511.5,805.0]],"rt_b":[[603,1355,845,839,592.5,836.0]]}}};   /* Rasetsu's new-style frames: battle idle, dash in / dash out, Crimson Charge, and her regular cards (Odachi Sweep, Heaven-Splitting Rise, Red Thread, Sheathed Guard) */
+  const POSE_HD2={rasetsu:{"file":"ras_cc11.webp","unit":{"full":300},"h":{"full":906},"full":{"idle":[[2872,0,590,906,315.8,902.2]],"ci0":[[3466,0,590,906,315.8,902.2]],"ci1":[[0,1403,592,906,323.2,902.2]],"ci2":[[596,1403,600,906,332.2,902.2]],"ci3":[[1200,1403,588,906,324.8,902.2]],"ci4":[[1792,1403,599,906,330.8,902.2]],"cc_g":[[2319,4617,877,634,515.0,612.0]],"cc_w":[[2618,2313,1101,777,706.8,752.2]],"cc_s":[[0,3125,1072,757,429.8,752.5]],"dsh0":[[0,5339,1026,621,735.5,619.5]],"dsh1":[[1271,4617,1044,661,730.5,657.5]],"dsh2":[[2112,3125,1089,733,635.5,730.8]],"dso0":[[2059,3886,1152,723,576.5,702.0]],"dso1":[[0,3886,1108,727,651.8,721.8]],"os_w":[[1112,3886,943,727,629.0,724.0]],"os_s":[[0,4617,1267,718,563.5,715.0]],"iai_w":[[1076,3125,1032,756,672.0,753.0]],"hsr_s":[[657,0,779,1351,444.5,1348.0]],"sg":[[1318,2313,1296,801,555.5,798.0]],"rt_s":[[0,2313,1314,808,511.5,805.0]],"rt_b":[[2395,1403,845,839,592.5,836.0]],"mc_w":[[0,0,653,1399,378.2,1389.0]],"mc_s":[[1440,0,1428,954,417.5,793.0]],"mc_sc":[[1030,5339,727,120,391.5,80.0]]}}};   /* Rasetsu's new-style frames: battle idle, dash in / dash out, Crimson Charge, and her regular cards (Odachi Sweep, Heaven-Splitting Rise, Red Thread, Sheathed Guard) */
   const CC_ARC={"px":-118.5,"py":-536.2,"a0":3.0896,"a1":6.7464,"r0":534.2,"r1":805.7};   /* Crimson Charge crescent: pivot at her hands, from the wind-up tip over the top to the swing tip (sheet px, feet-relative) */
   /* blade trails for her regular cards, from the real frames (sheet px, feet-relative): pivot, start/end angle and radius of the blade tip,
      sy/syu squash the arc below/above the pivot (a flat ellipse = a horizontal cut seen in 3/4), w = trail width at the head (share of the radius) */
   const RAS_ARC={cc:Object.assign({sy:1,syu:.42,w:.4},CC_ARC),
     os:{px:40,py:-330,a0:2.747,a1:.0512,r0:693,r1:651,sy:.3,syu:.3,w:.3,front:1},   /* Odachi Sweep: the sheathed blade sweeps round in front of her at hip height (the near half of the circle, so it is drawn in front of her) */
     hsr:{px:60,py:-700,a0:.65,a1:-1.183,r0:560,r1:648,sy:1,syu:1,w:.3},             /* Heaven-Splitting Rise: draws low in front and rises to straight up */
-    rt:{px:60,py:-600,a0:2.3,a1:-.089,r0:560,r1:703,sy:.32,syu:.32,w:.12,thread:1,front:1}}; /* Red Thread: a thin flat draw-cut from the hip out to full reach, in front of her */
+    rt:{px:60,py:-600,a0:2.3,a1:-.089,r0:560,r1:703,sy:.32,syu:.32,w:.12,thread:1,front:1},
+    mc:{px:60,py:-700,a0:-1.722,a1:.645,r0:702,r1:1186,sy:1,syu:1,w:.24}};   /* Mountain Cleaver: one huge slash, from the odachi held straight up over her head, over the top and down through the rival to just above the ground ahead of her */ /* Red Thread: a thin flat draw-cut from the hip out to full reach, in front of her */
   // Rasetsu's blade trail: one solid crimson crescent following the real blade-tip path from the wind-up to the strike frame, drawn behind her (a separate effect layer, never baked into the sprite)
   function rasTrail(a,key,fn,sx,dur){ const A=RAS_ARC[key]; if(!A) return; const k=a.fr(fn).k, X=a.wx(sx), Y=a.wy(0), A0=A.a0, A1=A.a1, H=a.H;
     const P=(t,f)=>{ const th=A0+(A1-A0)*t, r=(A.r0+(A.r1-A.r0)*t)*(1-f), kk=Math.sin(th)<0?A.syu:A.sy; return [X+a.dir*(A.px+r*Math.cos(th))*k, Y+(A.py+r*kk*Math.sin(th))*k]; };
@@ -10510,7 +10511,7 @@ function battle(opp,stage,custom,throughGate=false){ return new Promise(resolve=
       tgtSpr(){ try{ return $('.spr',F[a.tgt]); }catch(e){ return null; } },
     }; }
   // classify a card into a technique (fighter cards are hand-tuned in G_MOVES; everything else reads its name)
-  const G_RAS_ALT={odachi_sweep:['slash','low',{wide:1}],ln_rasetsu:['slash','up'],red_thread:['iai'],sheathed_guard:['counter']};
+  const G_RAS_ALT={mountain_cleaver:['slam',null,{slash:1,big:1}],odachi_sweep:['slash','low',{wide:1}],ln_rasetsu:['slash','up'],red_thread:['iai'],sheathed_guard:['counter']};
   function gMoveFor(who,id,c){ const m=gMoveOf(id,c); if(m&&/^ras/.test(m[0])&&who!=='rasetsu') return G_RAS_ALT[id]||G_RAS_ALT[c&&c.base]||['slash','h']; return m; }
   function gMoveOf(id,c){ if(G_MOVES[id]) return G_MOVES[id]; if(c&&c.base&&G_MOVES[c.base]) return G_MOVES[c.base]; const n=((c&&c.name)||'').toLowerCase()+' '+id, fx=(c&&c.fx)||'', kind=ctype(c)||(SPIRITFX[fx]?'spirit':'phys'), T=(re)=>re.test(n);
     if(T(/iai|iaido|flash step|measured draw|single stroke|wayward draw|dash in|rooftop|deserter|breach|phantom|overclock|draw\b/)) return ['iai'];
@@ -10548,7 +10549,7 @@ function battle(opp,stage,custom,throughGate=false){ return new Promise(resolve=
     kanabo_swing:['slash','h',{heavy:1}], ember_fastball:['proj','ball'], grand_slam:['slam',null,{big:1}], shura_heater:['proj','ball'],
     // Rasetsu — odachi
     odachi_sweep:['rasx',null,{w:'os_w',s:'os_s',arc:'os',imp:'blunt',reach:.8}], ln_rasetsu:['rasx',null,{w:'iai_w',s:'hsr_s',b:'rt_b',arc:'hsr',imp:'up',reach:.86}],
-    red_thread:['rasx',null,{w:'iai_w',s:'rt_s',b:'rt_b',arc:'rt',imp:'thread',reach:.76}], sheathed_guard:['rasg',null,{f:'sg'}], mountain_cleaver:['slam',null,{slash:1,big:1}], rush_rasetsu:['ccharge',null,{}],
+    red_thread:['rasx',null,{w:'iai_w',s:'rt_s',b:'rt_b',arc:'rt',imp:'thread',reach:.76}], sheathed_guard:['rasg',null,{f:'sg'}], mountain_cleaver:['rasx',null,{w:'mc_w',s:'mc_s',b:'rt_b',arc:'mc',imp:'cleave',reach:.45,hold:420,sc:'mc_sc',epic:1,tip:[-53,-1389]}], rush_rasetsu:['ccharge',null,{}],
     // Maya — ice hammer
     glacier_tap:['palm'], sorry_swing:['slash','h',{heavy:1}], glacier_slam:['slam',null,{big:1,erupt:'spike'}],
     // Nia — storybook
@@ -10672,21 +10673,49 @@ function battle(opp,stage,custom,throughGate=false){ return new Promise(resolve=
         const shk=(m,d)=>{ try{ shake(m,d); }catch(e){} }, stop=ms=>{ try{ return hitStop(ms); }catch(e){ return a.wait(ms); } };
         const streaks=(dur,back)=>a.fx((u,cx)=>{ const al=1-u, x=a.wx(a.S.x), y=a.wy(a.S.z); cx.save(); for(let i=0;i<9;i++){ const yy=y-H*(.12+((i*.37)%1)*.62), ln=H*(.5+((i*.61)%1)*.9), w=H*(.006+((i*.29)%1)*.012), x0=x-a.dir*H*(.05+((i*.43)%1)*.25)*(back?-1:1); cx.fillStyle=i%3?`rgba(245,226,238,${.85*al})`:`rgba(230,40,60,${.85*al})`; cx.beginPath(); cx.moveTo(x0,yy-w); cx.lineTo(x0-a.dir*ln*(back?-1:1),yy); cx.lineTo(x0,yy+w); cx.closePath(); cx.fill(); } cx.restore(); },dur,true);
         const cut=(ang,w,sz)=>{ try{ if(document.body.classList.contains('nof')||!window.LSFX) return; const T=sprC(a.tgt); LSFX.play('impactCut',T.x,T.y+T.h*.05,{dir:a.dir,ang,neg:0,w:innerHeight*w,size:T.h*sz,host:document.body}); }catch(e){} };
+        // Mountain Cleaver (ignores Guard): a straight-down cut through the rival, the blade splitting the ground into a glowing fissure that runs under them, and their guard breaking apart in crimson shards
+        const cleave=()=>{ cut(-1.5,.016,1.05); const k=a.fr(o.s).k, gy=a.wy(0), x0=a.wx(a.S.x)+a.dir*Math.min(1007*k,Math.abs(sprC(a.tgt).x-a.wx(a.S.x))*.8), T=sprC(a.tgt), x1=T.x+a.dir*T.w*.55, n=16, jg=[...Array(n+1)].map((_,i)=>i&&i<n?(Math.random()-.5)*H*.05:0), br=[...Array(5)].map(()=>({t:.2+Math.random()*.7,l:H*(.04+Math.random()*.07),a:(Math.random()<.5?-1:1)*(.5+Math.random()*.6)}));
+          a.fx((u,cx)=>{ const grow=Math.min(1,u/.22), al=u<.55?1:Math.max(0,1-(u-.55)/.45), P=t=>[x0+(x1-x0)*t, gy+jg[Math.round(t*n)]*.35]; cx.save(); cx.lineCap='round'; cx.lineJoin='round';
+            const path=(w,col)=>{ cx.strokeStyle=col; cx.lineWidth=w; cx.beginPath(); for(let i=0;i<=n*grow;i++){ const p=P(i/n); i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]); } cx.stroke(); for(const b of br){ if(b.t>grow) continue; const p=P(b.t); cx.beginPath(); cx.moveTo(p[0],p[1]); cx.lineTo(p[0]+a.dir*b.l*Math.cos(b.a),p[1]+b.l*Math.sin(b.a)*.35); cx.stroke(); } };
+            cx.globalAlpha=al; path(H*.03,'rgba(40,0,8,.9)'); cx.globalCompositeOperation='lighter'; path(H*.016,'rgba(214,18,42,.95)'); path(H*.006,'rgba(255,190,190,.95)'); cx.restore(); },620,true);
+          X.shock(D+H*.15,true); a.dust(D-H*.05); a.dust(D+H*.25);
+          if(o.epic){   // the split ground erupts: crimson light bursts up out of the fissure in a ripple toward the rival, throwing up broken stone
+            const shafts=[...Array(7)].map((_,i)=>({t:(i+1)/8,w:H*(.08+Math.random()*.07),h:H*(1+Math.random()*.8),d:i*.03})), rocks=[...Array(26)].map(()=>({t:Math.random(),vx:(Math.random()-.4)*H*1.1,vy:-H*(1.1+Math.random()*1.6),s:H*(.018+Math.random()*.035),r:Math.random()*6,vr:(Math.random()-.5)*14,c:Math.random()<.5?'#3a2a26':'#5a4038'}));
+            a.fx((u,cx)=>{ cx.save(); cx.globalCompositeOperation='lighter';
+              for(const q of shafts){ const v=(u-q.d)/.6; if(v<=0||v>=1) continue; const al=v<.2?v/.2:1-(v-.2)/.8, px=x0+(x1-x0)*q.t, hh=q.h*Math.min(1,v*4); const g=cx.createLinearGradient(px,gy,px,gy-hh); g.addColorStop(0,`rgba(255,220,220,${.9*al})`); g.addColorStop(.25,`rgba(240,30,60,${.75*al})`); g.addColorStop(1,'rgba(160,0,20,0)'); cx.fillStyle=g; const w=q.w*(1-v*.5); cx.fillRect(px-w/2,gy-hh,w,hh); }
+              cx.globalCompositeOperation='source-over';
+              for(const r of rocks){ const tt=u*.9, px=x0+(x1-x0)*r.t+r.vx*tt, py=gy+r.vy*tt+H*3.2*tt*tt; if(py>gy+H*.05) continue; cx.save(); cx.globalAlpha=Math.max(0,1-u*1.1); cx.translate(px,py); cx.rotate(r.r+r.vr*tt); cx.fillStyle=r.c; cx.strokeStyle='#120806'; cx.lineWidth=Math.max(1,r.s*.15); cx.beginPath(); cx.moveTo(-r.s,-r.s*.4); cx.lineTo(r.s*.2,-r.s); cx.lineTo(r.s,r.s*.2); cx.lineTo(-r.s*.3,r.s*.8); cx.closePath(); cx.fill(); cx.stroke(); cx.restore(); }
+              cx.restore(); },900,false);
+            try{ kSfx([[0,'2','earth',.8],[0,'2','boom',.6],[90,'3','impact_h',.6],[220,'2','earth',.5],[420,'2','earth',.3]]); }catch(e){} shk(18,420); }
+          try{ if(!document.body.classList.contains('nof')&&window.LSFX) LSFX.play('shatter',T.x,T.y,{dir:a.dir,size:T.h*.32,col:'#ff2a44',host:document.body}); }catch(e){}
+          try{ Snd.fx3&&(Snd.fx3('gcrush',1)||Snd.fx3('impact_h',1)); }catch(e){} };
         if(first){
           a.pose('ci0'); await a.wait(70);
           a.pose('dsh0'); a.dust(0); sfx('dash'); await a.go({x:H*.04,ease:E3o},80);                                  // push-off
           a.pose('dsh1'); a.S.ghost=true; streaks(240,false); sfx('whoosh_l'); await a.go({x:D*.76,ease:E3o},200);       // held dash
           a.S.ghost=false; a.pose('dsh2'); a.dust(a.S.x+H*.25); await a.go({x:D*(o.reach||.82),ease:E3o},110); }       // brake
+        let scOn=false; if(o.sc){ const SF=a.fr(o.sc), sx0=a.S.x; scOn=true;   // the dropped scabbard is its own layer, lying still on the ground from the wind-up until she picks it up to sheathe
+          a.fx((u,cx)=>{ if(!scOn) return; const [f0,f1,fw,fh,ax,ay]=SF.f, k=SF.k; cx.save(); cx.translate(a.wx(sx0),a.wy(0)); cx.scale(a.dir,1); ppDraw(cx,SF.im,f0,f1,fw,fh,-ax*k,-ay*k,k); cx.restore(); },6000,true); }
+        let undim=null; if(o.epic){ try{   // Mountain Cleaver: the arena darkens, a crimson aura rises and a glint runs to the raised blade's tip
+            const dim=h('div','kdim'); try{ const fr_=fieldEl.getBoundingClientRect(), sr=sprC(a.att||'p'); dim.style.setProperty('--kx',((sr.x-fr_.left)/fr_.width*100*0.4+30)+'%'); }catch(e){} fieldEl.prepend(dim);
+            dim.animate([{opacity:0},{opacity:1}],{duration:240*(speed||1),fill:'forwards'});
+            undim=()=>{ try{ dim.animate([{opacity:1},{opacity:0}],{duration:380*(speed||1),fill:'forwards'}); setTimeout(()=>dim.remove(),420*(speed||1)); }catch(e){} }; setTimeout(()=>dim.isConnected&&undim&&undim(),6000*(speed||1));
+            kSfx([[0,'2','blackout',.55],[40,'3','charge',.7],[260,'3','sflash',.6]]); }catch(e){}
+          a.aura=4; const WF=a.fr(o.w), wk=WF.k, gx=()=>a.wx(a.S.x)+a.dir*(o.tip?o.tip[0]:0)*wk, gy=u=>a.wy(0)+(o.tip?o.tip[1]:-H/wk)*wk*(.62+.3*Math.min(1,u/.5));
+          a.fx((u,cx)=>{ const p=u<.35?u/.35:1-(u-.35)/.65, x=gx(), y=gy(u), R=H*.16*p; if(R<=0) return; cx.save(); cx.globalCompositeOperation='lighter';
+            const g=cx.createRadialGradient(x,y,0,x,y,R*1.6); g.addColorStop(0,`rgba(255,240,240,${.95*p})`); g.addColorStop(.25,`rgba(255,60,80,${.75*p})`); g.addColorStop(1,'rgba(200,0,30,0)'); cx.fillStyle=g; cx.beginPath(); cx.arc(x,y,R*1.6,0,Math.PI*2); cx.fill();
+            cx.fillStyle=`rgba(255,250,250,${p})`; for(const [ang,L,w] of [[0,R*2.4,R*.09],[Math.PI/2,R*2.4,R*.09],[Math.PI/4,R*1.1,R*.06],[-Math.PI/4,R*1.1,R*.06]]){ cx.save(); cx.translate(x,y); cx.rotate(ang+u*.8); cx.beginPath(); cx.moveTo(-L,0); cx.lineTo(0,-w); cx.lineTo(L,0); cx.lineTo(0,w); cx.closePath(); cx.fill(); cx.restore(); }
+            cx.restore(); },520,false); }
         a.pose(o.w); await a.wait(o.hold||140); await a.go({x:a.S.x-H*.025},33);                                        // wind-up + pull-back
-        { const sx=a.S.x+H*.025; a.S.x=sx; a.pose(o.s); a.S.sq=.05; sfx(o.imp==='blunt'?'whoosh_l':'whoosh_h'); rasTrail(a,o.arc,o.s,sx);   // SNAP to the strike with the trail
-          requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(o.imp==='blunt'){ a.ring(a.wx(D+H*.12),a.wy(H*.42),true); X.shock(D+H*.2,true); } else if(o.imp==='up') cut(-1.12,.012,.95); else cut(-.05,.0055,.8); }));
-          shk(o.imp==='blunt'?12:9,220); await stop(70); }
+        { const sx=a.S.x+H*.025; a.S.x=sx; a.pose(o.s); a.S.sq=.05; sfx(o.imp==='blunt'?'whoosh_l':'whoosh_h'); rasTrail(a,o.arc,o.s,sx,o.epic?240:undefined); if(o.epic){ a.aura=0; try{ flash(); }catch(e){} }   // SNAP to the strike with the trail
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(o.imp==='blunt'){ a.ring(a.wx(D+H*.12),a.wy(H*.42),true); X.shock(D+H*.2,true); } else if(o.imp==='cleave') cleave(); else if(o.imp==='up') cut(-1.12,.012,.95); else cut(-.05,.0055,.8); }));
+          shk(o.imp==='cleave'?15:o.imp==='blunt'?12:9,o.imp==='cleave'?300:220); await stop(o.imp==='cleave'?170:70); }
         a.linger=1300; const me=a;
         setTimeout(async()=>{ try{ await me.wait(220);                                                                   // hold the strike
-          if(o.b){ me.pose(o.b); try{ Snd.fx3&&Snd.fx3('block',.3); }catch(e){} await me.wait(190); }                     // click the blade back into the sheath
+          scOn=false; if(o.b){ me.pose(o.b); try{ Snd.fx3&&Snd.fx3('block',.3); }catch(e){} await me.wait(190); }                     // click the blade back into the sheath
           me.pose('dso0'); me.S.ghost=true; streaks(280,true); try{ Snd.fx3&&Snd.fx3('whoosh_l',.5); }catch(e){}
           await me.go({x:0,arc:H*.16,ease:E3o},300);                                                                     // dash out: back-hop home
-          me.S.ghost=false; me.pose('dso1'); me.dust(H*.1); me.dust(-H*.2); me.S.sq=.05; await me.wait(140);              // landing
+          if(undim) undim(); me.S.ghost=false; me.pose('dso1'); me.dust(H*.1); me.dust(-H*.2); me.S.sq=.05; await me.wait(140);              // landing
           me.pose('ci0'); }catch(e){} },40*speed);
         return; }
       case 'rasg': {   // Sheathed Guard: no dash, she plants and raises the sheathed odachi across her body
