@@ -1,5 +1,16 @@
 [
  {
+  "version": "0.3.107",
+  "date": "Dec 1, 2026",
+  "title": "Rasetsu redrawn",
+  "items": [
+   "Rasetsu's battle and free-roam sprites are redrawn in the current art style, with a larger odachi, corrected hands and natural arm poses. Her battle stance now has an idle breathing loop.",
+   "Crimson Charge shows the full blade in every frame, and its crescent trail follows the swing.",
+   "Odachi Sweep, Heaven-Splitting Rise, Red Thread and Sheathed Guard have their own animations. Rasetsu dashes in, winds up, and strikes with a blade trail and an impact that fits the move: a ground shockwave, a rising cut, or a thin thread slash. Sheathed Guard raises a guard aura.",
+   "Damage and balance are unchanged."
+  ]
+ },
+ {
   "version": "0.3.106",
   "date": "Nov 28, 2026",
   "title": "Walk the grounds loads again",

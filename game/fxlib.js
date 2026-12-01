@@ -1,7 +1,7 @@
 /* Last Seed effect library (procedural, canvas 2D). No images: every effect is drawn each frame, so it scales to any screen.
    LSFX.play(name, x, y, opts) → draws on a full-screen canvas over `opts.host` (default: #overlay or body).
    opts: size (px, roughly the hit's scale), col (main colour), dir (1 = travels right, -1 = left), delay (ms), speed (multiplier)
-   Effects: impact, shatter, flameFan, fireball, runeCircle, starStorm, goldTunnel, blackout, speedPanel, ringWave, emberRise, iceLance, swordTrail, powerSmoke, trailPuff */
+   Effects: impact, shatter, flameFan, fireball, runeCircle, starStorm, goldTunnel, blackout, speedPanel, ringWave, emberRise, iceLance, swordTrail, powerSmoke, trailPuff, impactCut */
 (function () {
   const TAU = Math.PI * 2, cl = t => Math.max(0, Math.min(1, t)), ease = t => 1 - Math.pow(1 - t, 3), easeIn = t => t * t * t, rnd = (a, b) => a + Math.random() * (b - a);
   const hex = (c, a) => { c = String(c).replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const n = parseInt(c, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
@@ -263,6 +263,24 @@
         const P = bl.map(b => [px + b.dx * S, py + b.dy * S, b.r * S * g]), ow = Math.max(1.5, S * .07);
         c.fillStyle = '#1b1426'; c.beginPath(); for (const [a, b, r] of P) { c.moveTo(a + r + ow, b); c.arc(a, b, r + ow, 0, TAU); } c.fill();
         for (const [k, ox, oy, f] of [[1, 0, 0, shade], [.75, -.12, -.16, mid], [.38, -.26, -.3, '#ffffff']]) { c.fillStyle = f; c.beginPath(); for (const [a, b, r] of P) { c.moveTo(a + ox * r + r * k, b + oy * r); c.arc(a + ox * r, b + oy * r, r * k, 0, TAU); } c.fill(); } } }, o);
+    },
+    // negative impact frame + cut line (Strive / BlazBlue): ~3 frames of the whole screen in black-and-white negative while one cut line
+    // slashes through the target (top-left to bottom-right when dir = 1), then the colour returns and the single line fades out. No split, no shards.
+    // o: size (half-length of the line, px), w (line thickness), ang (radians, default .49 = a downward diagonal), dir, col (rim colour), dark (outer rim), core (centre colour), neg (ms of negative)
+    impactCut(x, y, o) {
+      const dir = o.dir || 1, Lh = o.size || 300, wv = o.w || Math.max(4, innerHeight * .011), a = o.ang != null ? o.ang : .49, ux = Math.cos(a) * dir, uy = Math.sin(a), nx = -uy, ny = ux;
+      const dark = o.dark || '#7a0016', col = o.col || '#e81e3a', core = o.core || '#ffffff', negMs = o.neg != null ? o.neg : 75, sp = o.speed || (window.__LS && window.__LS.speed) || 1;
+      if (!reduced() && negMs > 0) { const neg = 'grayscale(1) contrast(9) invert(1)', ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9998;pointer-events:none;backdrop-filter:' + neg + ';-webkit-backdrop-filter:' + neg; document.body.appendChild(ov); setTimeout(() => ov.remove(), negMs * sp); }
+      const lens = (c, w, f, al) => { c.globalAlpha = al; c.fillStyle = f; c.beginPath(); c.moveTo(x - ux * Lh, y - uy * Lh); c.lineTo(x + nx * w, y + ny * w); c.lineTo(x + ux * Lh, y + uy * Lh); c.lineTo(x - nx * w, y - ny * w); c.closePath(); c.fill(); };
+      // its own canvas above the negative overlay, so the line keeps its colours while everything else is inverted
+      const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight, k = document.createElement('canvas'); k.width = W * dpr; k.height = H * dpr; k.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999'; document.body.appendChild(k);
+      const c = k.getContext('2d'), dur = (o.dur || 240) * sp, t0 = performance.now() + (o.delay || 0) * sp;
+      const fr = () => { const t = (performance.now() - t0) / dur; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+        if (t >= 1) { k.remove(); return; } if (t >= 0) { const al = t < .28 ? 1 : Math.max(0, 1 - (t - .28) / .72 * 1.6); c.save();
+          if (t < .28) { c.shadowColor = hex(col, .9); c.shadowBlur = wv * 3; } lens(c, wv * 2.3, dark, al); c.shadowBlur = 0; lens(c, wv * 1.5, col, al);
+          if (t < .28) { c.shadowColor = 'rgba(255,255,255,.95)'; c.shadowBlur = wv * 2; } lens(c, wv * 1.15, core, al); c.restore(); }
+        requestAnimationFrame(fr); };
+      fr(); setTimeout(() => { if (k.isConnected) k.remove(); }, dur + 2000);
     },
   };
 
