@@ -1985,6 +1985,8 @@ svg line.lk{stroke:rgba(160,160,160,.35)!important;stroke-dasharray:.04rem .08re
 .kcut.kc-tail .kc-bg,.kcut.kc-tail .kc-hero,.kcut.kc-tail .kc-punch,.kcut.kc-tail .kc-bar{display:none}
 .kcut .kc-hero{position:absolute;bottom:-8%;left:-6%;height:96%;width:auto;max-width:none;transform-origin:30% 60%;filter:drop-shadow(0 0 .5rem rgba(255,120,30,.8)) drop-shadow(.12rem .12rem 0 rgba(20,0,0,.55))}
 .kcut.e .kc-hero{left:auto;right:-6%;transform-origin:70% 60%}
+.kcut.ras .kc-punch{filter:drop-shadow(0 0 .5rem rgba(255,20,50,.75))}
+.kcut.kfin.ras .kc-hero{filter:drop-shadow(0 0 .6rem rgba(255,20,50,.85)) drop-shadow(.12rem .12rem 0 rgba(20,0,0,.55))}
 .kcut .kc-punch{position:absolute;left:0;top:0;max-width:none;opacity:0;transform-origin:50% 50%;filter:drop-shadow(0 0 .5rem rgba(255,120,30,.75))}
 .kboom{position:absolute;inset:0;z-index:68;pointer-events:none}.kboom canvas{position:absolute;inset:0;width:100%;height:100%}
 .kcut .kc-bar{position:absolute;left:0;right:0;height:7%;background:#05010a}
@@ -5581,7 +5583,7 @@ function runStatus(){ if(!run){ toast('Start a run to see its buffs and debuffs.
   const body=h('div','rs'); let sec=null; rows.forEach(r=>{ if(r.sec!==sec){ sec=r.sec; body.appendChild(h('h4',null,sec)); } body.appendChild(h('div','rs-row '+r.kind,`<i></i><div><b>${r.name}</b><span>${fmt(r.text)}</span></div>`)); });
   const good=rows.filter(r=>r.kind==='good').length, bad=rows.filter(r=>r.kind==='bad').length;
   modal('Run status',`${hero().name} \u00b7 ${good} buff${good===1?'':'s'}, ${bad} debuff${bad===1?'':'s'} \u00b7 ${Math.max(0,run.hp)} / ${run.maxHp} HP`,body).then(()=>{ if(u_) u_.style.visibility=''; }); }
-const OPT=()=>(store.opt=store.opt||{rm:false,vib:true,ts:1});
+const OPT=()=>{ const o=(store.opt=store.opt||{rm:false,vib:true,ts:1}); o.paper=true; o.hd2d=true; return o; }; // paper sprites + 3D arena are locked on for everyone
 const vib=p=>{ if(OPT().vib===false) return; try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} };
 window.FXQ=()=>Math.min(({low:.3,med:.65}[OPT().fxq]||1),[1,.65,.3][window.__lsQ|0]);
 /* adaptive quality governor: if a fight holds under ~34 fps for a few seconds, drop quality one step (shadows, resolution, particles). Never steps back up mid-session. */
@@ -7364,10 +7366,10 @@ let FZ2=1; (function fzLoop(){ requestAnimationFrame(fzLoop); const app=document
     const k=app.offsetWidth?app.getBoundingClientRect().width/app.offsetWidth:1;
     scr.querySelectorAll('.fighter.p,.fighter.e').forEach(f=>{ const im=f.querySelector('.spr img'); if(!im||!im.offsetHeight) return; const room=f.getBoundingClientRect().top-hb, raw=im.offsetHeight*k; if(room>40&&raw>room) want=Math.min(want,Math.max(.45,room/raw)); }); }
   FZ2+=(want-FZ2)*.07; if(Math.abs(want-FZ2)<.002) FZ2=want; if(app._fz2!==FZ2){ app._fz2=FZ2; app.style.setProperty('--fz2',FZ2.toFixed(3)); } })();
-function arenaMode(on){ const opt=OPT(); opt.hd2d=!!on; try{ save(); }catch(_){}
+function arenaMode(on){ on=true; const opt=OPT(); opt.hd2d=true; try{ save(); }catch(_){}
   if(on){ const A=window.__lsArena; if(A&&document.querySelector('.scr.battle')) ls3dStart(A.host,A.custom,A.bg); } else ls3dCall('stop');
   try{ toast(on?'Arena: 3D set':'Arena: painted 2D'); }catch(_){ } }
-addEventListener('keydown',e=>{ if((e.key==='b'||e.key==='B')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&document.querySelector('.scr.battle')&&!document.querySelector('.modal')&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){ e.preventDefault(); arenaMode(!ls3dOn()); } });
+if(0)addEventListener('keydown',e=>{ if((e.key==='b'||e.key==='B')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&document.querySelector('.scr.battle')&&!document.querySelector('.modal')&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){ e.preventDefault(); arenaMode(!ls3dOn()); } });
 function ls3dOn(){ try{ return !!OPT().hd2d; }catch(_){ return false; } }
 let LS3D=null; function ls3dLoad(){ return LS3D||(LS3D=import('./r3d/battle_bg.js').catch(e=>{ console.warn('hd2d',e); LS3D=null; return null; })); }
 // HD-2D: a roam fight plays on its bamboo spot; any other fight plays on the 3D set built from its own backdrop, when that location has one
@@ -8002,7 +8004,7 @@ function battle(opp,stage,custom,throughGate=false){ return new Promise(resolve=
   //    Per fighter: an eye crop {src, cx, cy, w} in source pixels (centre of the eyes and how wide a window to show). Falls back to the battle cut-out.
   const SEYE={kaede:{src:'img/u4_kaede_eye.webp',iw:1200,ih:675,cx:600,cy:300,w:1100}};
   // Critical variant: white flash instead of dark, the awakened eye, the kanji shatters, "CRITICAL ART" in gold
-  const SEYE_CRIT={kaede:{src:'img/crit_kaede_1.webp',iw:752,ih:493,cx:430,cy:222,w:520}};
+  const SEYE_CRIT={kaede:{src:'img/crit_kaede_1.webp',iw:752,ih:493,cx:430,cy:222,w:520},rasetsu:{src:'img/crit_ras_eye.webp',iw:1672,ih:941,cx:836,cy:600,w:1250}};
   function critOpen(side,id){ return secretOpen(side,id,{crit:1}); }
   function secretOpen(side,id,opt){ opt=opt||{}; const CR=!!opt.crit; return new Promise(res=>{ const SP=speed||1, A_=AWAKEN[id]||{}, col=A_.c1||'#ffd34d', col2=A_.c2||'#fff', T=CR?1750:1500;
       const nm=String((ULTS[id]&&ULTS[id].name)||'Secret Art').replace(/^secret\s*art\s*:\s*/i,'');
@@ -8214,6 +8216,142 @@ function battle(opp,stage,custom,throughGate=false){ return new Promise(resolve=
     if(!(C.tree&&KTREE[who]?.naturalWidth&&await kTreeBurn(who,att,tgt))) kFieldBloom(att,tgt);
     try{ Snd.sfx('cheer'); }catch(e){} kSfx([[0,'3','ultboom',.6],[200,'s','gold',true]]); chips.slam(); if(bonus){ const r=sprC(tgt); num(r.x+r.w*.3,r.top+r.h*.3,(q==='perfect'?'PERFECT ':'')+'+'+bonus,'txt','#ffd27a'); }
     await dom.out();
+    try{ Snd.critStop&&Snd.critStop(2.2); }catch(e){}
+    return true; }
+  // ── Rashomon — Rasetsu's critical art (2026-12-01), built on Kaede's critical-art frame (opener → dash → 3 painted cut-ins with hit chips →
+  //    time-stop finale + timing ring → release). Her version: a giant crimson oni gate rises behind the rival and its doors swing open; she
+  //    vanishes into a crimson streak and three painted cuts (level, rising, falling) carve a crisscross into the rival and drive them into the
+  //    gate's void; time stops on her sheathing the blade; the guard clicks home, the doors slam shut and the gate shatters into embers.
+  //    Gate and doors are separate layers (doors swing in 3D); cut-ins and slash marks flip for the enemy side.
+  const RCRIT={rasetsu:{cuts:[['img/cut_ras_cr1.webp',[.6,.6],.45,1.45],['img/cut_ras_cr2.webp',[.82,.3],.45,0],['img/cut_ras_cr3.webp',[.81,.45],.6,.62]],fin:'img/cut_ras_cr4.webp',
+    gate:'img/fx_ras_gate.webp',dl:'img/fx_ras_doorL.webp',dr:'img/fx_ras_doorR.webp',door:[.2522,.5107,.7478,.9151],foot:.9304,col:'#ff1f3d',col2:'#ffd27a',eye:'img/crit_ras_eye.webp',video:'vid/crit_rasetsu.mp4',seg:{all:[0,5.0]}}};
+  for(const k in RCRIT){ if(!RCRIT[k].video||KVID[k]) continue; const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.className='kvid'; KVID[k]=v; fetch(RCRIT[k].video).then(r=>r.blob()).then(b=>{ v.src=URL.createObjectURL(b); v.load(); }).catch(()=>{ v.src=RCRIT[k].video; }); }
+  const RCRIT_IMG={}; for(const k in RCRIT){ const C=RCRIT[k], ld=s=>{ const i=new Image(); i.decoding='async'; i.src=s; return i; }; RCRIT_IMG[k]={cuts:C.cuts.map(c=>ld(c[0])),fin:ld(C.fin),gate:ld(C.gate),dl:ld(C.dl),dr:ld(C.dr),eye:ld(C.eye)}; }
+  const rCritOk=k=>{ const I=RCRIT_IMG[k]; return !!I&&[...I.cuts,I.fin,I.gate,I.dl,I.dr].every(i=>i.complete&&i.naturalWidth>0); };
+  const rCritCan=(id,side)=>!!RCRIT[id]&&phxWho(side)===id&&rCritOk(id);
+  // the oni gate: rises out of the floor behind the rival, doors open / slam / the whole gate shatters into shards and embers
+  function rGate(att,tgt){ const C=RCRIT[phxWho(att)], I=RCRIT_IMG[phxWho(att)], SP=()=>speed||1;
+    const fr=fieldEl.getBoundingClientRect(), sp=$('.spr img',F[tgt]).getBoundingClientRect(), GH=Math.min(sp.height*1.75,(sp.bottom-fr.top)*.95), GW=GH;
+    const foot=sp.bottom-fr.top-sp.height*.02, cx=sp.left+sp.width/2-fr.left, vis=GH*C.foot, L=cx-GW/2, T=foot-vis;
+    const wrap=h('div','rgate'); wrap.style.cssText=`position:absolute;left:${L}px;top:${T}px;width:${GW}px;height:${vis}px;overflow:hidden;z-index:0;pointer-events:none`;
+    const inn=h('div','rg-in'); inn.style.cssText=`position:absolute;left:0;top:0;width:${GW}px;height:${GH}px;perspective:${GW*1.6}px;transform:translateY(${vis}px)`;
+    const im=(src,css)=>{ const e=document.createElement('img'); e.src=src; e.alt=''; e.style.cssText='position:absolute;max-width:none;'+css; return e; };
+    const D=C.door, g=im(I.gate.src,`left:0;top:0;width:100%;height:100%`);
+    const glow=h('div','rg-void'); glow.style.cssText=`position:absolute;left:${D[0]*100}%;top:${D[1]*100}%;width:${(D[2]-D[0])*100}%;height:${(D[3]-D[1])*100}%;background:radial-gradient(ellipse at 50% 55%,rgba(255,60,70,.85),rgba(160,0,20,.35) 45%,transparent 75%);mix-blend-mode:screen;opacity:0`;
+    const dl=im(I.dl.src,`left:${D[0]*100}%;top:${D[1]*100}%;width:${(.5-D[0])*100}%;height:${(D[3]-D[1])*100}%;transform-origin:0 50%`), dr=im(I.dr.src,`left:50%;top:${D[1]*100}%;width:${(D[2]-.5)*100}%;height:${(D[3]-D[1])*100}%;transform-origin:100% 50%`);
+    inn.append(g,glow,dl,dr); wrap.appendChild(inn); fieldEl.prepend(wrap);
+    const dim=h('div','rg-dim'); dim.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 70%,rgba(60,0,10,.35),rgba(5,0,4,.82));opacity:0'; fieldEl.prepend(dim); dim.animate([{opacity:0},{opacity:1}],{duration:380*SP(),fill:'forwards'});
+    const ang=a=>`rotateY(${a}deg)`;
+    return {
+      rise(){ kSfx([[0,'2','earth',.9],[0,'3','charge',.5],[160,'2','break',.5],[420,'2','earth',.6],[640,'2','boom',.6],[660,'3','gong',.5]]); shake(10,700);
+        inn.animate([{transform:`translateY(${vis}px)`},{transform:`translateY(${-GH*.015}px)`,offset:.86},{transform:'translateY(0)'}],{duration:760*SP(),easing:'cubic-bezier(.3,.8,.35,1)',fill:'forwards'});
+        try{ fxs&&fxs('dust',sp.left+sp.width/2,sp.bottom,GW*.9,700,0,false); }catch(e){}
+        return new Promise(r=>setTimeout(r,760*SP())); },
+      open(){ kSfx([[0,'2','break',.4],[0,'3','metal',.35],[120,'2','wind',.7],[200,'2','shadow',.6]]);
+        dl.animate([{transform:ang(0)},{transform:ang(80)}],{duration:560*SP(),easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}); dr.animate([{transform:ang(0)},{transform:ang(-80)}],{duration:560*SP(),easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'});
+        glow.animate([{opacity:0},{opacity:1,offset:.6},{opacity:.75}],{duration:700*SP(),fill:'forwards'});
+        return new Promise(r=>setTimeout(r,520*SP())); },
+      slam(){ dl.animate([{transform:ang(80)},{transform:ang(0)}],{duration:150*SP(),easing:'cubic-bezier(.7,0,1,.6)',fill:'forwards'}); dr.animate([{transform:ang(-80)},{transform:ang(0)}],{duration:150*SP(),easing:'cubic-bezier(.7,0,1,.6)',fill:'forwards'}); glow.animate([{opacity:.75},{opacity:0}],{duration:150*SP(),fill:'forwards'});
+        setTimeout(()=>{ kSfx([[0,'2','boom',1],[0,'3','gong',.9],[0,'2','smash',.8],[40,'3','impact_h',.8]]); shake(22,520); inn.animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${GH*.01}px) scale(1.015)`},{transform:'translateY(0) scale(1)'}],{duration:220*SP()}); },150*SP());
+        return new Promise(r=>setTimeout(r,330*SP())); },
+      // after the Rashomon video: one giant crimson cut splits the gate in half on the field; the halves slide apart along the cut, topple and burn out
+      halve(dir){ return new Promise(res=>{ const d=dir||1; [dl,dr].forEach(e=>{ e.getAnimations().forEach(an=>an.cancel()); e.style.transform=ang(0); }); glow.getAnimations().forEach(an=>an.cancel()); glow.style.opacity='0';
+        const yl=d>0?.26:.64, yr=d>0?.64:.26, bot=inn.cloneNode(true); bot.style.transform='translateY(0)'; wrap.appendChild(bot);
+        inn.style.clipPath=`polygon(-5% -5%,105% -5%,105% ${yr*100}%,-5% ${yl*100}%)`; bot.style.clipPath=`polygon(-5% ${yl*100}%,105% ${yr*100}%,105% 105%,-5% 105%)`;
+        const NS='http://www.w3.org/2000/svg', sv=document.createElementNS(NS,'svg'); sv.setAttribute('viewBox',`0 0 ${GW} ${GH}`); sv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;mix-blend-mode:screen';
+        const ln=(w,c,o)=>{ const l=document.createElementNS(NS,'line'); l.setAttribute('x1',d>0?-GW*.08:GW*1.08); l.setAttribute('y1',(d>0?yl:yr)*GH-(d>0?1:-1)*GW*.08*(yr-yl)*0); l.setAttribute('x2',d>0?GW*1.08:-GW*.08); l.setAttribute('y2',(d>0?yr:yl)*GH); l.setAttribute('stroke',c); l.setAttribute('stroke-width',w); l.setAttribute('stroke-linecap','round'); l.style.opacity=o; const L=Math.hypot(GW*1.16,GH*(yr-yl)); l.style.strokeDasharray=L; l.style.strokeDashoffset=L; sv.appendChild(l); return [l,L]; };
+        const lines=[ln(GW*.06,C.col,.55),ln(GW*.022,'#ff8c9a',.9),ln(GW*.008,'#fff',1)]; wrap.appendChild(sv);
+        kSfx([[0,'3','slash_h',1],[0,'3','metal',.7],[60,'s','s_sting'],[260,'2','break',.9],[330,'2','earth',.8],[700,'2','shatter',.9],[760,'2','boom',.8],[900,'2','fire',.4]]); flash();
+        lines.forEach(([l,L])=>l.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:140*SP(),easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}));
+        setTimeout(()=>{ shake(20,520); const ty=(yr-yl)*GW*.18;
+          inn.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${d*GW*.12}px,${-ty-GH*.03}px) rotate(${d*3}deg)`,opacity:1,offset:.3},{transform:`translate(${d*GW*.3}px,${GH*.38}px) rotate(${d*17}deg)`,opacity:1,offset:.78},{transform:`translate(${d*GW*.36}px,${GH*.6}px) rotate(${d*22}deg)`,opacity:0}],{duration:1400*SP(),easing:'cubic-bezier(.45,0,.75,.55)',fill:'forwards'});
+          bot.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${-d*GW*.04}px,${GH*.01}px) rotate(${-d*1.2}deg)`,opacity:1,offset:.3},{transform:`translate(${-d*GW*.1}px,${GH*.16}px) rotate(${-d*6}deg)`,opacity:1,offset:.8},{transform:`translate(${-d*GW*.12}px,${GH*.3}px) rotate(${-d*8}deg)`,opacity:0}],{duration:1450*SP(),easing:'cubic-bezier(.45,0,.75,.55)',fill:'forwards'});
+          sv.animate([{opacity:1},{opacity:1,offset:.4},{opacity:0}],{duration:800*SP(),fill:'forwards'});
+          try{ fxs&&fxs('dust',fr.left+L+GW/2,fr.top+T+vis,GW*.55,800,0,false); }catch(e){} },230*SP());
+        setTimeout(()=>{ sv.remove(); res(); },1650*SP()); }); },
+      // break the gate into triangle shards that burst outward and burn up, with crimson embers rising off the wreck
+      shatter(){ return new Promise(res=>{ const W=fr.width, Hh=fr.height, dpr=Math.min(1.5,devicePixelRatio||1), cv=document.createElement('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none'; cv.width=W*dpr; cv.height=Hh*dpr; fieldEl.prepend(cv); const x=cv.getContext('2d'); x.scale(dpr,dpr);
+        // bake the closed gate as it stands
+        const bk=document.createElement('canvas'); bk.width=Math.round(GW); bk.height=Math.round(GH); const b2=bk.getContext('2d'); b2.drawImage(I.gate,0,0,GW,GH); b2.drawImage(I.dl,D[0]*GW,D[1]*GH,(.5-D[0])*GW,(D[3]-D[1])*GH); b2.drawImage(I.dr,.5*GW,D[1]*GH,(D[2]-.5)*GW,(D[3]-D[1])*GH);
+        wrap.remove(); kSfx([[0,'2','shatter',1],[0,'2','break',.8],[60,'3','ultboom',.6],[200,'s','s_crackle'],[300,'2','fire',.5]]);
+        const C_=8, R_=8, pts=[]; for(let j=0;j<=R_;j++) for(let i=0;i<=C_;i++) pts.push([i/C_*GW+(i>0&&i<C_?(Math.random()-.5)*GW/C_*.7:0), j/R_*vis+(j>0&&j<R_?(Math.random()-.5)*vis/R_*.7:0)]);
+        const P=(i,j)=>pts[j*(C_+1)+i], ox=GW/2, oy=vis*.62, tris=[]; for(let j=0;j<R_;j++) for(let i=0;i<C_;i++){ const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1); for(const t of (Math.random()<.5?[[a,b,c],[a,c,d]]:[[a,b,d],[b,c,d]])){ const mx=(t[0][0]+t[1][0]+t[2][0])/3, my=(t[0][1]+t[1][1]+t[2][1])/3, dd=Math.hypot(mx-ox,my-oy)/GW;
+          tris.push({t,mx,my,delay:dd*.12,vx:(mx-ox)*(1.4+Math.random()*1.4)+(Math.random()-.5)*GW*.3,vy:(my-oy)*1.2-GH*(.35+Math.random()*.7),vr:(Math.random()-.5)*7}); } }
+        const emb=[]; for(let i=0;i<110;i++) emb.push({x:L+Math.random()*GW,y:T+Math.random()*vis,vx:(Math.random()-.5)*GW*.25,vy:-GH*(.15+Math.random()*.55),s:1+Math.random()*3.2,d:Math.random()*.35,l:.8+Math.random()*1.1,c:Math.random()<.22?C.col2:C.col});
+        const t0=performance.now(), DUR=1700; const step=now=>{ const u=(now-t0)/(SP()*1000); x.clearRect(0,0,W,Hh);
+          for(const s of tris){ const k=Math.max(0,u-s.delay); const al=Math.max(0,1-k/1.0); if(al<=0) continue; const dx=s.vx*k, dy=s.vy*k+GH*1.1*k*k, rot=s.vr*k;
+            x.save(); x.globalAlpha=al; x.translate(L+s.mx+dx,T+s.my+dy); x.rotate(rot); x.translate(-s.mx,-s.my); x.beginPath(); x.moveTo(...s.t[0]); x.lineTo(...s.t[1]); x.lineTo(...s.t[2]); x.closePath(); x.save(); x.clip(); x.drawImage(bk,0,0); x.restore();
+            x.globalCompositeOperation='lighter'; x.strokeStyle=`rgba(255,${80+Math.round(120*(1-al))},60,${.9*al})`; x.lineWidth=1.6; x.stroke(); x.fillStyle=`rgba(255,40,50,${.55*Math.min(1,k*3)*al})`; x.fill(); x.restore(); }
+          x.save(); x.globalCompositeOperation='lighter'; for(const e of emb){ const k=u-e.d; if(k<0||k>e.l) continue; const al=1-k/e.l, px=e.x+e.vx*k+Math.sin((k+e.d)*9)*6, py=e.y+e.vy*k; const g=x.createRadialGradient(px,py,0,px,py,e.s*4); g.addColorStop(0,e.c); g.addColorStop(1,'rgba(255,0,30,0)'); x.globalAlpha=al; x.fillStyle=g; x.beginPath(); x.arc(px,py,e.s*4,0,Math.PI*2); x.fill(); } x.restore();
+          if(u*1000<DUR) requestAnimationFrame(step); else { cv.remove(); res(); } };
+        requestAnimationFrame(step); setTimeout(()=>{ cv.isConnected&&cv.remove(); res(); },(DUR+400)*SP()); }); },
+      out(){ dim.animate([{opacity:1},{opacity:0}],{duration:420*SP(),fill:'forwards'}); setTimeout(()=>{ dim.remove(); wrap.remove(); },460*SP()); }
+    }; }
+  // crimson slash marks left on the rival: each cut carves a glowing crescent at its own angle; they stay until the gate slams, then flare and burn out
+  function rSlashes(tgt){ const o=h('div','kboom rslash'), cv=document.createElement('canvas'); o.appendChild(cv); overlay.appendChild(o); const W=o.clientWidth||innerWidth, Hh=o.clientHeight||innerHeight, dpr=Math.min(1.5,devicePixelRatio||1); cv.width=W*dpr; cv.height=Hh*dpr; const x=cv.getContext('2d'); x.scale(dpr,dpr);
+    const cuts=[]; let fade=null, dead=false; const SP=()=>speed||1;
+    const draw=now=>{ if(dead||!o.isConnected) return; x.clearRect(0,0,W,Hh); const tr=sprC(tgt); const fl=fade?Math.max(0,1-(now-fade)/(520*SP())):1, boost=fade?1+2.2*Math.max(0,1-(now-fade)/(200*SP())):1;
+      x.save(); x.globalCompositeOperation='lighter';
+      for(const c of cuts){ const u=Math.min(1,(now-c.t0)/(110*SP())); const L=tr.h*1.25, cx=tr.x, cy=tr.top+tr.h*c.hy; x.save(); x.translate(cx,cy); x.rotate(c.a); const x0=-L/2, x1=x0+L*u;
+        for(const [w,col,al] of [[tr.h*.09,'255,20,50',.35],[tr.h*.035,'255,60,80',.8],[tr.h*.012,'255,235,225',1]]){ x.beginPath(); x.moveTo(x0,0); x.quadraticCurveTo((x0+x1)/2,-tr.h*.07,x1,0); x.quadraticCurveTo((x0+x1)/2,-tr.h*.07+w*.35,x0,0); x.lineWidth=w*boost; x.lineCap='round'; x.strokeStyle=`rgba(${col},${al*fl})`; x.stroke(); }
+        x.restore(); }
+      x.restore(); if(fade&&fl<=0){ dead=true; o.remove(); return; } requestAnimationFrame(draw); };
+    requestAnimationFrame(draw);
+    return { add(a,hy,dir){ cuts.push({a:a*dir,hy,t0:performance.now()}); }, burn(){ fade=performance.now(); }, kill(){ dead=true; o.remove(); } }; }
+  // one painted Rasetsu cut-in lunging in so the blade's cutting point lands on the rival (Kaede's kCutHit, recoloured; the cut-in's lower edge fades out)
+  function rCutHit(att,tgt,img,pt,hy,dur){ kSfx([[0,'3','whoosh_h',.75],[0,'2','unsheathe',.5],[dur*.36,'3','slash_h',.9]]); return new Promise(res=>{ const dir=att==='p'?1:-1, SPD=speed||1, o=h('div','kcut kchain ras '+(att==='p'?'p':'e'),`<canvas class="kc-fx"></canvas><img class="kc-punch" alt="">`), pu=o.querySelector('.kc-punch'); pu.src=img.src; overlay.appendChild(o);
+      const W=o.clientWidth||innerWidth, Hh=o.clientHeight||innerHeight, tr=sprC(tgt), tx=tr.x, ty=tr.top+tr.h*hy;
+      const ph=Math.min(Hh*1.25,Math.max(Hh*.82,(Hh-ty)/(1-pt[1])*1.04)), pw=ph*img.naturalWidth/img.naturalHeight; pu.style.height=ph+'px'; pu.style.width=pw+'px';
+      const fx=(dir>0?pt[0]:1-pt[0])*pw, L1=tx-fx, T1=ty-pt[1]*ph, L0=L1-dir*W*.45, fl=dir<0?' scaleX(-1)':'';
+      const k=(l,t,s,op,off,e)=>Object.assign({transform:`translate(${l}px,${t}px) scale(${s})${fl}`,opacity:op},off!=null?{offset:off}:{},e?{easing:e}:{});
+      pu.animate([k(L0,T1+Hh*.05,1.06,0),k(L1+dir*W*.02,T1,1.01,1,.42,'cubic-bezier(.15,.9,.25,1)'),k(L1-dir*W*.006,T1+2,1,1,.5),k(L1,T1,1,1,.78),k(L1+dir*W*.25,T1-Hh*.02,.98,0,1)],{duration:dur*SPD,fill:'forwards'});
+      const cv=o.querySelector('.kc-fx'), dpr=Math.min(1.5,devicePixelRatio||1); cv.width=W*dpr; cv.height=Hh*dpr; const cx=cv.getContext('2d'); cx.scale(dpr,dpr);
+      const t0=performance.now(); let hit=false; const step=now=>{ if(!o.isConnected) return; const u=(now-t0)/(dur*SPD); cx.clearRect(0,0,W,Hh);
+        if(u<.44){ const kk=u/.44; cx.save(); cx.globalCompositeOperation='lighter'; for(let i=0;i<12;i++){ const y=Hh*(.08+.84*((i*.618+.27)%1)); const g=cx.createLinearGradient(dir>0?0:W,0,dir>0?W:0,0); g.addColorStop(0,`rgba(200,0,30,${.25*(1-kk)})`); g.addColorStop(1,`rgba(255,215,220,${.65*(1-kk)})`); cx.strokeStyle=g; cx.lineWidth=2+(i%3)*2; cx.beginPath(); cx.moveTo(0,y); cx.lineTo(W,y); cx.stroke(); } cx.restore(); }
+        if(!hit&&u>=.42){ hit=true; res([tx,ty]); }
+        if(u<1) requestAnimationFrame(step); else o.remove(); };
+      requestAnimationFrame(step); setTimeout(()=>{ if(!hit){ hit=true; res([tx,ty]); } o.isConnected&&setTimeout(()=>o.remove(),dur*SPD); },dur*SPD*.6+300); }); }
+  async function rCrit(ev,att,tgt){ const who=phxWho(att), C=RCRIT[who], I=RCRIT_IMG[who]; if(!C||!rCritOk(who)) return false; ev.__rc=1;
+    const SP=speed||1, wt=ms=>new Promise(r=>setTimeout(r,ms*SP)), dir=att==='p'?1:-1, me=$('.spr',F[att]), tsp=$('.spr',F[tgt]);
+    const gate=rGate(att,tgt); await gate.rise(); await gate.open();
+    // she vanishes into a crimson streak that runs through the rival
+    try{ const a0=sprC(att), t0=sprC(tgt), st=h('div','rstreak'); const y=a0.top+a0.h*.48, x0=a0.x, x1=t0.x+dir*t0.w*.4; st.style.cssText=`position:absolute;z-index:60;pointer-events:none;left:${Math.min(x0,x1)}px;top:${y-a0.h*.05}px;width:${Math.abs(x1-x0)}px;height:${a0.h*.1}px;background:linear-gradient(${dir>0?90:270}deg,rgba(255,30,60,0),rgba(255,30,60,.85) 60%,#fff 100%);border-radius:50%;filter:blur(2px);transform-origin:${dir>0?'0':'100%'} 50%`; overlay.appendChild(st);
+      st.animate([{transform:'scaleX(0)',opacity:1},{transform:'scaleX(1)',opacity:1,offset:.5},{transform:'scaleX(1) scaleY(.2)',opacity:0}],{duration:300*SP,fill:'forwards'}); setTimeout(()=>st.remove(),340*SP); }catch(e){}
+    me&&me.animate([{opacity:1},{opacity:0}],{duration:90*SP,fill:'forwards'}); kSfx([[0,'3','dash',.8],[0,'3','whoosh_h',.8],[40,'2','wind',.6]]); try{ Snd.fx3&&Snd.fx3('dash',.6); }catch(e){} await wt(200);
+    // three cuts: level, rising, falling — each carves a crimson crescent into the rival and shoves them back toward the open gate
+    const total=ev.amount||0, parts=[.2,.24,.28].map(f=>Math.max(1,Math.round(total*f))), chips=kChips(tgt), marks=rSlashes(tgt), push=[];
+    const voc=['_atk','_atk#2','_atk#3'];
+    for(let i=0;i<C.cuts.length;i++){ const cu=C.cuts[i]; await rCutHit(att,tgt,I.cuts[i],cu[1],cu[2],560); marks.add(cu[3],cu[2],dir); chips.add(parts[i],i);
+      try{ Snd.voice(who,voc[i]); }catch(e){} try{ Snd.fx3&&Snd.fx3('blood',.7); kImpact(['m','h','c'][i],{fire:false,stagger:i===2}); }catch(e){} shake(8+i*4,180);
+      if(tsp){ const back=dir*tsp.offsetHeight*(.02+i*.015), s=1-.06*(i+1); tsp.getAnimations().forEach(an=>an.cancel()); tsp.animate([{transform:`translateX(-50%) translateX(${i?dir*tsp.offsetHeight*(.02+(i-1)*.015):0}px) scale(${1-.06*i})`},{transform:`translateX(-50%) translateX(${back+dir*tsp.offsetHeight*.04}px) scale(${s}) rotate(${dir*(4+i*2)}deg)`,offset:.3},{transform:`translateX(-50%) translateX(${back}px) scale(${s})`}],{duration:320*SP,fill:'forwards'}); push.push(1); }
+      await wt(i<C.cuts.length-1?150:240); }
+    // the last cut drives them into the gate's void
+    if(tsp){ tsp.getAnimations().forEach(an=>an.cancel()); tsp.animate([{transform:`translateX(-50%) translateX(${dir*tsp.offsetHeight*.05}px) scale(.82)`,filter:'none'},{transform:`translateX(-50%) translateY(-${tsp.offsetHeight*.05}px) scale(.62)`,filter:'brightness(.35) sepia(1) saturate(6) hue-rotate(-40deg)'}],{duration:380*SP,easing:'cubic-bezier(.3,0,.2,1)',fill:'forwards'}); }
+    kSfx([[0,'2','shadow',.7],[60,'2','wind',.5]]);
+    // time-stop: she sheathes the blade
+    try{ Snd.critDuck&&Snd.critDuck(.08,.05); Snd.sfx('slowmo'); }catch(e){}
+    stageEl.classList.add('kstop'); kSfx([[0,'2','blackout',.8],[0,'3','gong',.5],[200,'2','charge',.6],[800,'3','sflash',.5]]); kBeat(3,330,.38);
+    const fin=h('div','kcut kfin ras '+(att==='p'?'p':'e'),`<img class="kc-hero" alt="">`); const fh=fin.querySelector('.kc-hero'); fh.src=I.fin.src; overlay.appendChild(fin);
+    const fl=att==='e'?' scaleX(-1)':''; fh.animate([{transform:`translateY(8%) scale(1.04)${fl}`,opacity:0},{transform:`translateY(0) scale(1.08)${fl}`,opacity:1,offset:.25,easing:'cubic-bezier(.2,.9,.3,1)'},{transform:`translateY(-1%) scale(1.12)${fl}`,opacity:1}],{duration:1350*SP,fill:'forwards'});
+    const q=await kTiming(tgt,1050); if(q) kSfx([[0,'s','ctrPerfect'],[0,'3','parry',.8]].concat(q==='perfect'?[[60,'s','s_sting'],[80,'3','gong',.8]]:[])); else kSfx([[0,'3','whoosh_l',.4]]);
+    let bonus=0; if(q){ bonus=Math.max(1,Math.round(total*(q==='perfect'?.3:.15))); try{ const d=b.S(tgt); const room=Math.max(0,(d.hp||0)-1); bonus=Math.min(bonus,room); if(bonus>0){ d.hp-=bonus; ev.amount=(ev.amount||0)+bonus; const evs=window.__CUREVS||[]; const k0=evs.indexOf(ev); for(let k=Math.max(0,k0);k<evs.length;k++){ const s2=evs[k]&&evs[k].s; if(s2&&s2[tgt]&&typeof s2[tgt].hp==='number') s2[tgt].hp=Math.max(1,s2[tgt].hp-bonus); } } }catch(e){ bonus=0; } }
+    // the guard clicks home: colour returns, the doors slam on the rival and the gate bursts into embers
+    kSfx([[0,'3','metal',.9],[0,'3','parry',.6]]); await wt(90);
+    fin.animate([{opacity:1},{opacity:0}],{duration:260*SP,fill:'forwards'}); setTimeout(()=>fin.remove(),300*SP);
+    stageEl.classList.remove('kstop'); try{ Snd.critDuck&&Snd.critDuck(1.25,.03); }catch(e){}
+    // Rashomon video (PixVerse): her slash flurry carves the gate apart while she holds the pose
+    let vp=false; if(C.video&&KVID[who]&&KVID[who].readyState>=2){ const vs=h('div','kvfull',`<i class="lb t"></i><i class="lb b"></i>`); overlay.appendChild(vs); flash();
+      kSfx([[0,'3','slash_h',.8],[160,'3','slash_l',.7],[300,'3','slash_h',.8],[430,'3','slash_l',.7],[560,'3','slash_h',.8],[680,'3','slash_l',.7],[800,'3','slash_h',.9],[1000,'3','metal',.6],[2300,'3','metal',.9],[2300,'3','parry',.6],[2500,'2','break',.9],[2600,'2','shatter',.9],[2700,'2','boom',.8],[3000,'s','s_sting'],[3200,'2','wind',.5]]);
+      try{ Snd.voice(who,'_atk',{pri:true}); }catch(e){}
+      let rb=null; const rbT=setTimeout(()=>{ rb=kRumble(vs,{amp:9}); },2500*SP); const pv=kVidPlay(who,vs,C.seg.all,1); if(pv){ vp=true; await pv; } clearTimeout(rbT); if(rb) rb.stop(); vs.animate([{opacity:1},{opacity:0}],{duration:300*SP,fill:'forwards'}); setTimeout(()=>vs.remove(),340*SP); }
+    if(vp){ flash(); marks.burn(); } else { await gate.slam(); flash(); marks.burn(); }
+    if(tsp){ tsp.getAnimations().forEach(an=>an.cancel()); tsp.animate([{transform:'translateX(-50%) scale(.62)',filter:'brightness(3) saturate(0)'},{transform:`translateX(-50%) translateX(${dir*tsp.offsetHeight*.06}px) scale(1.02) rotate(${dir*8}deg)`,filter:'none',offset:.35},{transform:'translateX(-50%)',filter:'none'}],{duration:520*SP}); }
+    try{ kImpact('c',{boom:true,fire:false,fall:true}); Snd.fx3&&Snd.fx3('blood',1); }catch(e){} shake(26,700);
+    const sh=vp?gate.halve(att==='p'?1:-1):gate.shatter();
+    me&&me.animate([{opacity:0},{opacity:1}],{duration:260*SP,fill:'forwards'}); setTimeout(()=>{ try{ me&&me.getAnimations().forEach(an=>an.cancel()); }catch(e){} },300*SP);
+    try{ Snd.sfx('cheer'); }catch(e){} chips.slam(); if(bonus){ const r=sprC(tgt); num(r.x+r.w*.3,r.top+r.h*.3,(q==='perfect'?'PERFECT ':'')+'+'+bonus,'txt','#ffd27a'); }
+    setTimeout(()=>{ try{ Snd.voice(who,'_win',{pri:true}); }catch(e){} },700*SP);
+    await sh; gate.out(); marks.kill&&setTimeout(()=>marks.kill(),600*SP);
     try{ Snd.critStop&&Snd.critStop(2.2); }catch(e){}
     return true; }
   // ── Chrono Ark-style ultimate cut-in (2026-11-20). Beat 1: the big "readying" illustration pushes in over a burning backdrop.
@@ -11930,7 +12068,7 @@ const VINTRO={"kaiko":{"_intro":"Kaiko. Tag's KAIJU underscore K-O. Don't make m
     else im.animate([{transform:`rotate(${r-20}deg) scale(${.25*fl},.25)`,opacity:0},{transform:`rotate(${r}deg) scale(${1.05*fl},1.05)`,opacity:1,offset:.2},{transform:`rotate(${r+12}deg) scale(${1.3*fl},1.3)`,opacity:0}],{duration:d,easing:'cubic-bezier(.15,.85,.3,1)'}).onfinish=()=>im.remove();
     return im; }
   const EFX_SLASH=/slash|cut|cleave|claw|rake|lash|swing|saber|sweep|iai|draw|blade|sword|odachi|fang|scratch|harvest|flourish|blossom|petal|cane|pincer|stroke|crescent|kick|spin|whirl|waltz|turn/;
-  function efxHit(c,ev,x,y,t,tier,att){ const who=phxWho(att), el=efxEl(c,who); if(!el) return; const first=ev.hitN===0, multi=(ev.hits||1)>2, sz=t.h*(multi&&!first?.55:[.75,.9,1.1,1.35][tier||0]), d=att==='p'?1:-1;
+  function efxHit(c,ev,x,y,t,tier,att){ const who=phxWho(att), el=efxEl(c,who); if(!el||(ev&&ev.__rc)) return; const first=ev.hitN===0, multi=(ev.hits||1)>2, sz=t.h*(multi&&!first?.55:[.75,.9,1.1,1.35][tier||0]), d=att==='p'?1:-1;
     efxShow(el,'hit',x,y,sz,{rot:rnd(0,360),dur:tier>=2?520:400});
     const id=String(ev.card||'').replace(/\+$/,'')+' '+((c.name||'').toLowerCase()); if((c.fx==='slash'||EFX_SLASH.test(id))&&(first||!multi||ev.hitN%2===0)) efxShow(el,'slash',x-d*t.w*.05,y-t.h*.05,t.h*(tier>=2?1.25:1.05),{flip:d<0,rot:rnd(-28,28)+(ev.hitN%2?160:0),dur:380,z:32});
     if(tier>=3&&first) efxShow(el,'rise',x,t.top+t.h*.98-t.h*.75,t.h*1.1,{dur:520,z:30}); }
@@ -11962,14 +12100,14 @@ const VINTRO={"kaiko":{"_intro":"Kaiko. Tag's KAIJU underscore K-O. Don't make m
     if(first&&camStyle==='orbit'){ camOrbit(att,tgt,big,ctype(CARDS[ev.card]||c)||(SPIRITFX[c.fx]?'spirit':'phys')); }
     if(first&&camStyle==='ark'){ camArk(att,tgt,big,ctype(CARDS[ev.card]||c)||(SPIRITFX[c.fx]?'spirit':'phys')); }
     if(first&&!c.sig&&phxWho(att)==='kaede'&&!kSupCan(ev.card,att)&&!String(ev.card||'').startsWith('ctr_')){ try{ Snd.voice('kaede',big||(ev.amount>=10)?'g_heavy':'g_atk'); }catch(e){} }
-    const tier=HTIER(ev,big), SK=kSupCan(ev.card,att), PHX=SK||(first&&phxCan(ev.card,att)); if(MACT[att]&&MACT[att].card===ev.card&&await mStrike(ev,c,tier,att,tgt)){ } else if(SK){ await kSuper(ev,att,tgt); } else if(PHX){ Snd.fx3&&Snd.fx3('whoosh_h',.6); await phoenixRush(att,tgt); } else if((first||GACT[att])&&await gStrike(ev,c,tier,att,tgt)){ } else if(first){ { const cp=cardPose(CARDS[ev.card]||c,big,tier); if(cp) pose(att,cp); } if(!RANGED[c.fx]) Snd.fx3(tier>=2?'whoosh_h':'whoosh_l',.55); if(tier>=2&&!RANGED[c.fx]){ afterImage(att); Snd.fx3('dash',.5); } lunge(att,RANGED[c.fx]?gap*.12:gap*.58,big?520:440); await sleep(big?200:160); } else { lunge(att,gap*.06,200); await sleep(60); }
+    const tier=HTIER(ev,big), SK=kSupCan(ev.card,att), PHX=SK||(first&&phxCan(ev.card,att)); if(MACT[att]&&MACT[att].card===ev.card&&await mStrike(ev,c,tier,att,tgt)){ } else if(String(ev.card||'').replace(/\+$/,'')==='crit_'+phxWho(att)&&rCritCan(phxWho(att),att)&&await rCrit(ev,att,tgt)){ } else if(SK){ await kSuper(ev,att,tgt); } else if(PHX){ Snd.fx3&&Snd.fx3('whoosh_h',.6); await phoenixRush(att,tgt); } else if((first||GACT[att])&&await gStrike(ev,c,tier,att,tgt)){ } else if(first){ { const cp=cardPose(CARDS[ev.card]||c,big,tier); if(cp) pose(att,cp); } if(!RANGED[c.fx]) Snd.fx3(tier>=2?'whoosh_h':'whoosh_l',.55); if(tier>=2&&!RANGED[c.fx]){ afterImage(att); Snd.fx3('dash',.5); } lunge(att,RANGED[c.fx]?gap*.12:gap*.58,big?520:440); await sleep(big?200:160); } else { lunge(att,gap*.06,200); await sleep(60); }
     try{ if(tgt==='p'||tgt==='e') ls3dCall('impact',tgt,{big:!!big||tier>=2,el:elOf(CARDS[ev.card]||c)}); }catch(_){ }
     const MID=!first&&!ev.last&&(ev.hits||0)>2, FXL=overlay.querySelectorAll('.sfx,.fxs').length>({low:3,med:6}[OPT().fxq]||9), LITE=MID||FXL; const t=sprC(tgt), x=t.x+rnd(-.12,.12)*t.w, y=t.y+rnd(-.1,.1)*t.h, size=t.h*(big?1.15:.82)*(ev.hits>2?.8:1);
-    const _k=camHit(c,ev,t,first,big); if(big&&first&&ev.amount>0&&camK()&&!c.sig&&!UXD){ splash((c.name||'').toUpperCase(),'',fireOf(ev.card)?'#ff7a2a':(ELC[c.fx]||'#ffd34d'),att,_k,{nf:SK,el:fireOf(ev.card)?'fire':c.fx,v:PHX?'title':/rising|upper|uppercut|launcher/.test(String(ev.card))?'rise':null}); await sleep(170); }
-    const OWNFX=!!(GACT[att]&&GACT[att].ownFx&&GACT[att].card===ev.card), PAINT=SK||OWNFX;   /* moves that draw their own hit effect (Crimson Charge's crescent) skip the generic slash marks, sparks and bursts */ if(!PAINT&&!(FXL&&!first)) fxs(FXK[c.fx]||'spark',x,y,size,big?620:460,rnd(-25,25),tgt==='p'); if(c.fx==='impact') fxs('dust',x,t.y+t.h*.4,size*.7,520,0,false);
+    const _k=camHit(c,ev,t,first,big); if(big&&first&&ev.amount>0&&camK()&&!c.sig&&!UXD&&!ev.__rc){ splash((c.name||'').toUpperCase(),'',fireOf(ev.card)?'#ff7a2a':(ELC[c.fx]||'#ffd34d'),att,_k,{nf:SK,el:fireOf(ev.card)?'fire':c.fx,v:PHX?'title':/rising|upper|uppercut|launcher/.test(String(ev.card))?'rise':null}); await sleep(170); }
+    const OWNFX=!!(GACT[att]&&GACT[att].ownFx&&GACT[att].card===ev.card), PAINT=SK||OWNFX||!!ev.__rc;   /* moves that draw their own hit effect (Crimson Charge's crescent) skip the generic slash marks, sparks and bursts */ if(!PAINT&&!(FXL&&!first)) fxs(FXK[c.fx]||'spark',x,y,size,big?620:460,rnd(-25,25),tgt==='p'); if(c.fx==='impact') fxs('dust',x,t.y+t.h*.4,size*.7,520,0,false);
     if(!PAINT) Fx.burst(x,y,c.fx,LITE?Math.ceil((big?54:24)*.35):(big?54:24),big?1.6:1);
     if(ev.amount>0&&(big||ev.amount>=9)&&!UXD&&!MID&&!OWNFX){ onoHit(x,y-t.h*.22,c.fx,big); if(big&&first&&!PAINT) speedBurst(x,y,fireOf(ev.card)?'#ff7a2a':(ELC[c.fx]||'#ffd34d')); }
-    if(ev.amount>0){ if(!PAINT){ if(!LITE&&tier>=2&&c.fx!=='slash'){ const hc=fireOf(ev.card)||c.fx==='impact'||c.fx==='gold'?null:(ELC[c.fx]||null); sheetFx('bighit',x,y,t.h*(tier>=3?1.5:1.2),{rot:rnd(0,360),filter:hc?tintF(hc,1.3):null,blend:'screen',dur:330}); if(tier>=3) sheetFx('mz_front_01',x,y,t.h*.9,{rot:rnd(0,90),filter:hc?tintF(hc,1.6):null,blend:'screen',dur:200}); } else sparkV3(x,y,ELC[c.fx]||'#fff',tier,att==='p'?1:-1); } ev._tier=tier; if(!UXD&&!MID&&!OWNFX) try{ efxHit(c,ev,x,y,t,tier,att); }catch(_e){} if(first&&tier>=2&&!c.sig&&!String(ev.card||'').startsWith('ctr_')) annCall(tier>=3?'crush':'bighit'); if(!PAINT&&!LITE){ hitLayer(c,ev,x,y,t,big); if(tier>=2){ if(fireOf(ev.card)) tintFrame('#ff7a2a'); else impactFrame(); } } if(!MID) camPunch(tgt,tier); if(tier===3) hitTag(x,t.top+t.h*.02,'CRITICAL','crit'); await hitStop(HSTOP[tier]*(MID?.5:1)); if(att==='p'&&ev.amount>0&&first&&(tier>=2||(b.p.hp<b.p.maxHp*.3&&ev.amount>=8))) cheer(tier>=3?1.25:b.p.hp<b.p.maxHp*.3?1.15:.9); HITK=AIR[tgt]?'air':(first&&isLaunchC(c))?'lhit':tier>=2?'heavy':'light'; hurt(tgt,tier>=2); shake(([5,8,14,22][tier]+Math.min(10,ev.amount*.3))*(MID?.6:1),[200,260,380,520][tier]); if(!Snd.fx3) Snd.sfx(c.fx,big); num(x,t.top+t.h*.12,'-'+ev.amount,'dmg'+(big||ev.amount>=14?' big':'')); if(ev.blocked) num(x+t.w*.3,t.top+t.h*.3,'-'+ev.blocked+' Guard','blk'); if(big&&first){ if(!PHX) flash(); await sleep(70); } }
+    if(ev.amount>0){ if(!PAINT){ if(!LITE&&tier>=2&&c.fx!=='slash'){ const hc=fireOf(ev.card)||c.fx==='impact'||c.fx==='gold'?null:(ELC[c.fx]||null); sheetFx('bighit',x,y,t.h*(tier>=3?1.5:1.2),{rot:rnd(0,360),filter:hc?tintF(hc,1.3):null,blend:'screen',dur:330}); if(tier>=3) sheetFx('mz_front_01',x,y,t.h*.9,{rot:rnd(0,90),filter:hc?tintF(hc,1.6):null,blend:'screen',dur:200}); } else sparkV3(x,y,ELC[c.fx]||'#fff',tier,att==='p'?1:-1); } ev._tier=tier; if(!UXD&&!MID&&!OWNFX) try{ efxHit(c,ev,x,y,t,tier,att); }catch(_e){} if(first&&tier>=2&&!c.sig&&!ev.__rc&&!String(ev.card||'').startsWith('ctr_')) annCall(tier>=3?'crush':'bighit'); if(!PAINT&&!LITE){ hitLayer(c,ev,x,y,t,big); if(tier>=2){ if(fireOf(ev.card)) tintFrame('#ff7a2a'); else impactFrame(); } } if(!MID) camPunch(tgt,tier); if(tier===3&&!ev.__rc) hitTag(x,t.top+t.h*.02,'CRITICAL','crit'); await hitStop(HSTOP[tier]*(MID?.5:1)); if(att==='p'&&ev.amount>0&&first&&(tier>=2||(b.p.hp<b.p.maxHp*.3&&ev.amount>=8))) cheer(tier>=3?1.25:b.p.hp<b.p.maxHp*.3?1.15:.9); HITK=AIR[tgt]?'air':(first&&isLaunchC(c))?'lhit':tier>=2?'heavy':'light'; hurt(tgt,tier>=2); shake(([5,8,14,22][tier]+Math.min(10,ev.amount*.3))*(MID?.6:1),[200,260,380,520][tier]); if(!Snd.fx3) Snd.sfx(c.fx,big); num(x,t.top+t.h*.12,'-'+ev.amount,'dmg'+(big||ev.amount>=14?' big':'')); if(ev.blocked) num(x+t.w*.3,t.top+t.h*.3,'-'+ev.blocked+' Guard','blk'); if(big&&first){ if(!PHX) flash(); await sleep(70); } }
     else { if(!Snd.fx3((ev.blocked||0)>=10?'block_h':'block',.9)) Snd.sfx('block'); guardSpark(x,y,false); hitStop(45); shockRing(x,y,'#7cc4ff',false); barrier(tgt); num(x,t.top+t.h*.15,'Blocked','txt','#7cc4ff'); shake(4,160); }
     hud(ev.s); await sleep((first&&isLaunchC(c)&&!AIR[tgt])?40:ev.last?(big?460:360):150); }
 
@@ -12077,7 +12215,7 @@ const VINTRO={"kaiko":{"_intro":"Kaiko. Tag's KAIJU underscore K-O. Don't make m
       case 'awakenEnd': { const t=sprC(side); setAw(side,false); hud(ev.s); if(ev.why==='shatter'){ flash(); shake(24,600); Snd.sfx('impact',true); num(t.x,t.top+t.h*.15,SOULSCAPE?'Soulscape shattered!':'Awakening shattered!','txt','#ff5a45'); await sleep(700); } else if(ev.why==='time'){ num(t.x,t.top+t.h*.15,'Awakening fades','txt','#cfd6ff'); await sleep(450); } else if(ev.why==='idle'){ Snd.voice(side==='p'?HERO:(opp.sprite||opp.id),'_awkend',{pri:true}); num(t.x,t.top+t.h*.15,'He stopped attacking \u2014 back to Life 8','txt','#8fa6ff'); await sleep(700); } break; }
       case 'clash': { hud(ev.s); updateDomains(); Snd.sfx('vs'); Snd.sfx('impact',true); if(!app.classList.contains('hd3d')) await clashIntro(); break; }
       case 'push': { const t=sprC(side); num(t.x,t.top+t.h*.05,(SOULSCAPE?'Soulscape':'Spirit')+' pushed −'+ev.amount,'txt','#ffe27a'); hud(ev.s); break; }
-      case 'crit': { hud(ev.s); if(ev.id==='ito'&&window.__ITV!=='off'&&window.__itC11&&__itC11()){ setTimeout(()=>annCall('crit'),1300*speed); window.__ULTHITS=itHits(ev,side,/^crit_/); if(await kCritIto(side,ev.id)) break; } else { if(ev.id==='ito') await itoFx(side,'crit'); setTimeout(()=>annCall('crit'),1300*speed); } if(kSupCan('crit_'+ev.id,side)){ await critOpen(side,ev.id); break; } await critCine(side,ev.id,ev.bars); break; }
+      case 'crit': { hud(ev.s); if(ev.id==='ito'&&window.__ITV!=='off'&&window.__itC11&&__itC11()){ setTimeout(()=>annCall('crit'),1300*speed); window.__ULTHITS=itHits(ev,side,/^crit_/); if(await kCritIto(side,ev.id)) break; } else { if(ev.id==='ito') await itoFx(side,'crit'); setTimeout(()=>annCall('crit'),1300*speed); } if(kSupCan('crit_'+ev.id,side)||rCritCan(ev.id,side)){ await critOpen(side,ev.id); break; } await critCine(side,ev.id,ev.bars); break; }
       case 'stunned': { const t=sprC(side); Snd.sfx('ice'); num(t.x,t.top+t.h*.2,'Frozen · turn lost','txt','#9fe6ff'); if(side==='p') toast('Frozen by Zero Koan: you cannot act this turn. End your turn.'); await sleep(600); break; }
       case 'echo': { const t=sprC(side); num(t.x,t.top+t.h*.1,'Echo','txt','#b8fff0'); await sleep(200); break; }
       case 'laststand': { try{ if(phxWho(side)==='kaede') setTimeout(()=>Snd.voice('kaede','g_pant'),300*speed); }catch(e){} const t=sprC(side); Fx.rise(t.x,t.y+t.h*.3,'aura',22); Snd.sfx('power'); num(t.x,t.top+t.h*.2,'Last Stand · +1 Energy','txt','#ffe27a'); await sleep(420); break; }
@@ -13802,9 +13940,9 @@ async function openSettings(btn,tab){ Snd.init(); Snd.sfx('click'); const opt=OP
   const row=(l,d,ctl)=>{ const r=h('div','srow',`<span><b>${l}</b>${d?`<small>${d}</small>`:''}</span>`); r.appendChild(ctl); return r; };
   const seg=(items,cur,fn,cls)=>{ const g=h('div','sseg'+(cls?' '+cls:'')); items.forEach(([v,l,dis,tip])=>{ const b=h('button','btn alt sm'+(String(v)===String(cur)?' sel':''),l); if(dis){ b.disabled=true; b.classList.add('dis'); } if(tip) b.title=tip; b.onclick=()=>{ if(dis) return; [...g.children].forEach(c=>c.classList.toggle('sel',c===b)); Snd.sfx('click'); fn(v,b); }; g.appendChild(b); }); return g; };
   // in a fight: flip the arena between the painted 2D backdrop and its 3D set, right now
-  if(document.querySelector('.scr.battle')&&window.__lsArena){ const qa=h('div','srow sarena',`<span><b>Arena</b><small>Painted 2D backdrop or the 3D set. Switches right away. (B in a fight)</small></span>`);
+  if(0&&document.querySelector('.scr.battle')&&window.__lsArena){ const qa=h('div','srow sarena',`<span><b>Arena</b><small>Painted 2D backdrop or the 3D set. Switches right away. (B in a fight)</small></span>`);
     qa.appendChild(seg([['2d','2D'],['3d','3D']],opt.hd2d?'3d':'2d',v=>{ arenaMode(v==='3d'); })); wrap.insertBefore(qa,tabs); }
-  if(document.querySelector('.scr.battle')&&window.__lsPaperSwap){ const qp=h('div','srow sarena',`<span><b>Sprites</b><small>Classic art or the new shonen paper cut-outs (test). Switches right away.</small></span>`); qp.appendChild(seg([['off','Classic'],['on','Paper']],opt.paper?'on':'off',v=>{ opt.paper=v==='on'; try{ save(); }catch(_){} window.__lsPaperSwap(); try{ toast(v==='on'?'Sprites: paper':'Sprites: classic'); }catch(_){} })); wrap.insertBefore(qp,tabs); }
+  if(0&&document.querySelector('.scr.battle')&&window.__lsPaperSwap){ const qp=h('div','srow sarena',`<span><b>Sprites</b><small>Classic art or the new shonen paper cut-outs (test). Switches right away.</small></span>`); qp.appendChild(seg([['off','Classic'],['on','Paper']],opt.paper?'on':'off',v=>{ opt.paper=v==='on'; try{ save(); }catch(_){} window.__lsPaperSwap(); try{ toast(v==='on'?'Sprites: paper':'Sprites: classic'); }catch(_){} })); wrap.insertBefore(qp,tabs); }
   const sw=(on,fn)=>{ const i=h('i','sw'+(on?' on':'')); i.onclick=()=>{ on=!on; i.classList.toggle('on',on); Snd.sfx('click'); fn(on); }; return i; };
   const note=t=>h('p','snote',t);
   const P={
@@ -13845,7 +13983,7 @@ async function openSettings(btn,tab){ Snd.init(); Snd.sfx('click'); const opt=OP
     },
     audio(){ const vols=h('div','vols'); [['master','Master'],['music','Music'],['voice','Voices'],['sfx','Effects']].forEach(([k,l])=>{ const r=h('label','vol',`<span>${l}</span><input type="range" min="0" max="100" step="1" value="${Math.round(Snd.vol[k]*100)}"><b>${Math.round(Snd.vol[k]*100)}</b>`); const inp=$('input',r); const paint=()=>inp.style.setProperty('--p',inp.value+'%'); paint(); inp.oninput=()=>{ Snd.setVol(k,inp.value/100); $('b',r).textContent=inp.value; paint(); }; inp.onchange=()=>{ if(k==='voice') Snd.voice('ann','fight',{pri:true}); else if(k!=='music') Snd.sfx('steal'); }; vols.appendChild(r); });
       page.appendChild(vols); page.appendChild(row('Sound','Mute or unmute everything.',sw(!!Snd.on,on=>{ if(on!==Snd.on){ Snd.toggle(); const sb=document.querySelector('#util .ubtn.snd'); if(sb){ sb.innerHTML=Snd.on?I.son:I.soff; sb.classList.toggle('off',!Snd.on); } } }))); },
-    game(){ page.appendChild(row('Text speed','Story and dialogue typing.',seg([[.5,'Slow'],[1,'Normal'],[2,'Fast'],[99,'Instant']],opt.ts||1,v=>{ opt.ts=+v; save(); }))); page.appendChild(row('HD-2D stages (test)','Fights play in front of the 3D Moonlit Bamboo Road set. Turn off if fights feel slow.',seg([['off','Off'],['on','On']],opt.hd2d?'on':'off',v=>{ opt.hd2d=v==='on'; save(); if(v!=='on') ls3dCall('stop'); }))); page.appendChild(row('Paper sprites (test)','Fighters use their new shonen-style art as paper cut-outs that sway on the stage. Attack animations still use the current art. Also in the fight menu (Esc), next to the Arena switch.',seg([['off','Off'],['on','On']],opt.paper?'on':'off',v=>{ opt.paper=v==='on'; save(); try{ window.__lsPaperSwap&&document.querySelector('.scr.battle')&&window.__lsPaperSwap(); }catch(_){} }))); page.appendChild(row('Super Art cinematics','Full-screen animated supers. First time plays each one once per run.',seg([['full','Full'],['first','First time'],['off','Off']],opt.cine||'full',v=>{ opt.cine=v; save(); })));
+    game(){ page.appendChild(row('Text speed','Story and dialogue typing.',seg([[.5,'Slow'],[1,'Normal'],[2,'Fast'],[99,'Instant']],opt.ts||1,v=>{ opt.ts=+v; save(); }))); page.appendChild(row('Super Art cinematics','Full-screen animated supers. First time plays each one once per run.',seg([['full','Full'],['first','First time'],['off','Off']],opt.cine||'full',v=>{ opt.cine=v; save(); })));
       if(!DESK) page.appendChild(row('Vibration','Buzz on hits, specials and K.O. (phones that support it).',sw(!!opt.vib,on=>{ opt.vib=on; save(); if(on) vib([20,30,40]); })));
       const rt=h('button','btn alt sm',store.tutDone?'Replay tutorial':'On for your next fight'); rt.onclick=()=>{ store.tutDone=0; store.tips={}; save(); rt.textContent='On for your next run'; Snd.sfx('click'); };
       page.appendChild(row('Tutorial','Show the coach tips again.',rt));

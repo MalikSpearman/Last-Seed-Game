@@ -1,5 +1,17 @@
 [
  {
+  "version": "0.3.109",
+  "date": "Dec 1, 2026",
+  "title": "Rashomon",
+  "items": [
+   "Rasetsu's critical art, Rashomon, has its own cinematic. Her glowing eyes open the banner, and a giant crimson oni gate rises behind the rival and swings open.",
+   "She hits the rival with three painted cuts: an aerial overhead, a spinning slash and a pass-through dash cut. Each leaves a crimson cut mark on them.",
+   "Time stops while she clicks her blade home, then a cinematic shows her slash flurry carving the gate apart. Back on the field, one last cut splits the gate in half behind the rival and it topples away.",
+   "Paper sprites and the 3D arena are now always on. The style switches have been removed from Settings and the fight menu.",
+   "Damage and balance are unchanged."
+  ]
+ },
+ {
   "version": "0.3.108",
   "date": "Dec 1, 2026",
   "title": "Mountain Cleaver",
