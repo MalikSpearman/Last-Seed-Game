@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.3.110",
+  "date": "Dec 1, 2026",
+  "title": "3D arenas everywhere",
+  "items": [
+   "Every fight now plays on a 3D arena. A fight whose backdrop doesn't have its own 3D set uses the 3D tournament ring instead of the flat painted background.",
+   "Damage and balance are unchanged."
+  ]
+ },
+ {
   "version": "0.3.109",
   "date": "Dec 1, 2026",
   "title": "Rashomon",
