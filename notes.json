@@ -1,5 +1,20 @@
 [
  {
+  "version": "0.3.111",
+  "date": "Dec 6, 2026",
+  "title": "Versus balance and awakening fixes",
+  "items": [
+   "Fixed: awakening now grants its boosts again (Shura +3 Power; Varro, Tetsu, Maximo, Valka and Gozen +2 Power; Nyx's free card, Jin's double strike, Vex's echo and Kuro's timer).",
+   "Fixed: Kuro's Nine Lives revive again, and Vex's awakened last stand and the one-time KO save work again.",
+   "Fixed: the Duelist's Toreo now triggers when an attack breaks through Guard.",
+   "Fixed: computer opponents in Versus now fight with their fighter's own mechanic (Rei, Mirei, Rhea, Kaiko, Uzume, Akane, Wukong, Gogo, Lyra, Tetsu).",
+   "Fixed: the awakening eye close-up shows again for every fighter.",
+   "Rasetsu: her odachi's grip is thicker in her sword sprites, matching her official design.",
+   "Versus and Online Versus: whoever moves second gets +1 Energy on their first turn.",
+   "Versus HP: Kaede -10%, Kuro -15%, Duelist, Gogo and Rhea -8%; Jin, Suzu and Ito +12%; Rei, Valka, Wukong and Hana +10%; Gozen +6%. Story runs are unchanged."
+  ]
+ },
+ {
   "version": "0.3.110",
   "date": "Dec 1, 2026",
   "title": "3D arenas everywhere",
