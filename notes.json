@@ -1,5 +1,17 @@
 [
  {
+  "version": "0.3.112",
+  "date": "Dec 6, 2026",
+  "title": "Faster loading and smoother fights",
+  "items": [
+   "The game now keeps its cut-out art between launches: after the first start, the title screen comes up in about 2 seconds instead of 30+.",
+   "Art is cut on background threads, using several CPU cores at once, so the loading screen stays smooth even on the very first launch.",
+   "Fights no longer stall the first time a counter pose, a super pose or a packed portrait appears: paper outlines and art are prepared on a background thread while the fight opens.",
+   "The 3D arena now runs at your display's full refresh rate (120/144 Hz included) and only steps down if the machine can't keep up.",
+   "Particle and effect layers render at a lighter resolution on Retina and other high-DPI screens, cutting GPU work there without visible loss."
+  ]
+ },
+ {
   "version": "0.3.111",
   "date": "Dec 6, 2026",
   "title": "Versus balance and awakening fixes",
