@@ -1,5 +1,17 @@
 [
  {
+  "version": "0.3.113",
+  "date": "Dec 8, 2026",
+  "title": "Sturdier online matches",
+  "items": [
+   "Online: a dropped connection now reconnects by itself (for up to 45 seconds) instead of ending the match, and nothing either player did while it was down is lost.",
+   "Online: every move is numbered and confirmed, so a move can never arrive twice, out of order, or not at all.",
+   "Online: if your screen falls behind your rival's moves, they play back faster until you're caught up.",
+   "Online: a counter answer always goes with the attack it was made for, even after a long wait.",
+   "Online: a host's brief drop no longer closes the lobby, and players on different versions are told to update before they can fight."
+  ]
+ },
+ {
   "version": "0.3.112",
   "date": "Dec 6, 2026",
   "title": "Faster loading and smoother fights",
